@@ -95,7 +95,7 @@ class Search(private val t: Transitous) {
         // train stays, marked: else it's only missing, and you wonder why.
         val seen = LinkedHashMap<String, JSONObject>()
         for (s in rows + sRows) {
-            val key = listOf(s.getJSONObject("place").str("scheduledDeparture"), s.str("displayName"), plain(s.getJSONObject("tripTo").getString("name"))).joinToString("|")
+            val key = listOf(s.getJSONObject("place").str("scheduledDeparture"), line(s), plain(s.getJSONObject("tripTo").getString("name"))).joinToString("|")
             val have = seen[key]
             if (have != null && !(s.optBoolean("realTime") && !have.optBoolean("realTime"))) continue
             seen[key] = s
@@ -141,7 +141,7 @@ class Search(private val t: Transitous) {
         val arrive = stops.last().str("arrival") ?: stops.last().str("scheduled_arrival") ?: return null
         return JSONObject()
             .put("trip", s.getString("tripId"))
-            .put("line", s.str("displayName") ?: s.str("routeShortName") ?: "")
+            .put("line", line(s))
             .put("operator", s.str("agencyName") ?: "")
             .put("mode", s.str("mode") ?: "")
             .put("headsign", s.str("headsign") ?: "")
@@ -223,7 +223,7 @@ class Search(private val t: Transitous) {
         val walk = l.getString("mode") == "WALK"
         val stops = if (walk) listOf(l.getJSONObject("from"), l.getJSONObject("to"))
             else listOf(l.getJSONObject("from")) + objects(l.optJSONArray("intermediateStops")) + l.getJSONObject("to")
-        return JSONObject().put("mode", l.getString("mode")).put("line", l.str("displayName") ?: JSONObject.NULL)
+        return JSONObject().put("mode", l.getString("mode")).put("line", line(l).ifEmpty { null } ?: JSONObject.NULL)
             .put("operator", l.str("agencyName") ?: JSONObject.NULL).put("trip", l.str("tripId") ?: JSONObject.NULL)
             .put("headsign", l.str("headsign") ?: JSONObject.NULL)
             .put("departure", l.getString("startTime")).put("arrival", l.getString("endTime"))
@@ -249,6 +249,13 @@ class Search(private val t: Transitous) {
 
         /** A platform's id to its station's ("…:900120003:1:50" to "…:900120003"), so the board has every platform. */
         fun stationId(stopId: String): String = Regex("^(de-(?:DELFI|VBB)_de:\\d+:\\d+).*$").replace(stopId, "$1")
+
+        /**
+         * A train's line as people say it: "RE3", not "RE3 (3350)". Transitous's display name
+         * now carries the train number; its route's short name doesn't.
+         */
+        fun line(o: JSONObject): String =
+            o.str("routeShortName") ?: o.str("displayName")?.replace(Regex("\\s*\\(\\d+\\)$"), "") ?: ""
 
         private fun german(id: String) = id.startsWith("de-VBB") || id.startsWith("de-DELFI")
 

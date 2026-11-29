@@ -110,6 +110,10 @@ class AppTest {
     @Test fun stationsMergedAndNamesPlain() {
         assertEquals("ostkreuz", Search.plain("S Ostkreuz Bhf (Berlin)"))
         assertEquals("de-DELFI_de:11000:900120003", Search.stationId("de-DELFI_de:11000:900120003:2:51"))
+        // The line as people say it, without the train number Transitous adds.
+        assertEquals("RE3", Search.line(JSONObject().put("displayName", "RE3 (3350)").put("routeShortName", "RE3")))
+        assertEquals("RE4", Search.line(JSONObject().put("displayName", "RE4 (3175)")))
+        assertEquals("S2", Search.line(JSONObject().put("displayName", "S2")))
     }
 
     // --- everything on the phone ---
