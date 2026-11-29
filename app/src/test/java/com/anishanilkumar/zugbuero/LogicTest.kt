@@ -306,6 +306,45 @@ class LogicTest {
         assertTrue(clean.zipWithNext().all { (a, b) -> b.lat >= a.lat })
     }
 
+    @Test fun theLastWayHomeIsToldAnHourAndAQuarterBefore() {
+        val m = 60_000L
+        val l = t0 + 5 * 3600_000L
+        val a = Away(Station("w", "Wismar Bahnhof", 53.9, 11.46), t0, leaves = l, home = l + 200 * m, lines = "RE8")
+        assertEquals(HomeStep(false, null, l - 75 * m), homeStep(a, t0))
+        assertTrue(homeStep(a, l - 75 * m).ask)
+        assertEquals("tell:60", homeStep(a.copy(said = setOf("ask:75")), l - 59 * m).tell)
+        assertEquals("tell:15", homeStep(a.copy(said = setOf("ask:75", "ask:25", "tell:60")), l - 10 * m).tell)
+        assertNull(homeStep(a.copy(said = setOf("ask:75", "ask:25", "tell:60", "tell:15")), l - 10 * m).tell)
+        // Not found yet: asked again in a quarter of an hour. None tonight, told: done.
+        assertTrue(homeStep(a.copy(leaves = null), t0).ask)
+        assertEquals(HomeStep(false, null, null), homeStep(a.copy(leaves = null, none = true, said = setOf("asked")), t0))
+        assertEquals(a, Away.parse(a.toJson()))
+    }
+
+    @Test fun theLastWayHomeIsAskedForByTheSmallHours() {
+        val z = berlin
+        assertEquals(ms("2026-12-01", 3, 0), lastHomeBy(ms("2026-11-30", 18, 0), z))
+        assertEquals(ms("2026-12-01", 3, 0), lastHomeBy(ms("2026-12-01", 1, 30), z))
+    }
+
+    @Test fun dayTripsOutOnTheBoardAndBackByTheTime() {
+        val m = 60_000L
+        // Erkner: there 20 min in, back leaving at +3 h. Fürstenwalde: back at +1 h only. Frankfurt: no way back.
+        val backs = mapOf(
+            "e1" to Back("Erkner", 52.4228, 13.7526, t0 + 180 * m, 30),
+            "e2" to Back("Erkner Gl. 2", 52.4229, 13.7527, t0 + 150 * m, 30),
+            "f" to Back("Fürstenwalde", 52.3626, 14.0632, t0 + 60 * m, 45))
+        val trips = dayTrips(listOf(re1), backs, minThere = 60, minRide = 10)
+        assertEquals(listOf("Erkner, Bahnhof"), trips.map { it.name })
+        assertEquals(160, trips[0].thereMinutes); assertEquals(20, trips[0].outMinutes); assertEquals(t0 + 210 * m, trips[0].backAt)
+        assertTrue(dayTrips(listOf(re1), backs, minThere = 60, minRide = 30).isEmpty())
+    }
+
+    @Test fun aWidgetLineSaysTheTrain() {
+        assertEquals("${hm(t0)}  RE1 → Frankfurt (Oder) · 1 h 10", widgetLine(re1))
+        assertTrue(widgetLine(re1.copy(departure = t0 + 3 * 60_000L)).contains("(+3)"))
+    }
+
     /** A tiny timetable in re_server/offline.py's schema: an RE that starts at A, an S-Bahn loop, a short RB. */
     private fun timetable(): File {
         val f = File(ApplicationProvider.getApplicationContext<ZugApp>().cacheDir, "bb-test.sqlite").apply { delete() }

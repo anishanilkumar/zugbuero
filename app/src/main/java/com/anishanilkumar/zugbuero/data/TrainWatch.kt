@@ -226,6 +226,7 @@ class TrainNoteAction : BroadcastReceiver() {
         when (intent.action) {
             STOP -> intent.getStringExtra("trip")?.let { store.unwatch(it) }
             END -> store.running?.let { store.end(it.id) }
+            HOME -> { store.imHome(); return }
         }
         TrainAlerts.clearProgress(context)
     }
@@ -233,6 +234,7 @@ class TrainNoteAction : BroadcastReceiver() {
     companion object {
         const val STOP = "com.anishanilkumar.zugbuero.STOP_WATCHING"
         const val END = "com.anishanilkumar.zugbuero.END_RIDE"
+        const val HOME = "com.anishanilkumar.zugbuero.IM_HOME"
     }
 }
 
@@ -254,6 +256,7 @@ class TrainWatcher(context: Context, params: WorkerParameters) : CoroutineWorker
         }
         if (main == null || main == recorded) TrainAlerts.clearProgress(applicationContext)
         if (store.watches.value.keys.any { it != recorded }) schedule(applicationContext, EVERY_MIN)
+        TrainWidget.refresh(applicationContext)
         return Result.success()
     }
 

@@ -100,6 +100,7 @@ class Recorder : Service(), LocationListener {
                 scope.launch {
                     val live = TrainAlerts.check(this@Recorder, store, ride.train.trip) ?: return@launch
                     progress = TrainAlerts.progress(this@Recorder, ride.train, live)
+                    TrainWidget.refresh(this@Recorder)
                     store.ride(ride.id)?.takeIf { it.running }?.let { getSystemService(NotificationManager::class.java).notify(NOTE, notification(it, near = nearShown)) }
                 }
             }

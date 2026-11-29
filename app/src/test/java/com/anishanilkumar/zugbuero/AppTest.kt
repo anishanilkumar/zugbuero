@@ -4,10 +4,16 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.anishanilkumar.zugbuero.core.Nav
+import com.anishanilkumar.zugbuero.R
 import com.anishanilkumar.zugbuero.data.Crowding
 import com.anishanilkumar.zugbuero.data.Departure
 import com.anishanilkumar.zugbuero.data.Home
@@ -28,6 +34,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -150,6 +157,28 @@ class AppTest {
         assertEquals("2026-11-29T12:58:00Z", fake.asked.first { it.second["fromPlace"] == "schwerin" }.second["time"])   // 3 min to change
     }
 
+    @Test fun journeysAreDeutschlandticketOnlyAndTheWayBackIsOneSearch() = runBlocking {
+        val fake = Fake { path, _ ->
+            if (path.endsWith("/one-to-all")) JSONObject().put("all", JSONArray()
+                .put(JSONObject().put("place", JSONObject().put("name", "Wismar Bahnhof").put("stopId", "w").put("lat", 53.9).put("lon", 11.47)
+                    .put("departure", "2026-11-30T15:18:00Z")).put("duration", 222))
+                .put(JSONObject().put("place", JSONObject().put("name", "Nowhere").put("stopId", "n").put("lat", 1.0).put("lon", 1.0)).put("duration", 5))).toString()
+            else JSONObject().put("itineraries", JSONArray()).toString()
+        }
+        val s = Search(Transitous(fake))
+        val home = Home("Home", 52.47, 13.36, Station("de-h", "Südkreuz", 52.47, 13.36))
+        s.homeBy("de-x", home, 1_795_000_000_000L)
+        s.lastHome("de-x", home, 1_795_000_000_000L)
+        val back = s.backBy("de-h", 1_795_000_000_000L)
+        for ((_, q) in fake.asked) {
+            assertEquals(Search.LOCAL, q["transitModes"])
+            assertFalse(q["transitModes"]!!.contains("HIGHSPEED") || q["transitModes"]!!.contains("LONG_DISTANCE"))
+        }
+        assertEquals("true", fake.asked[1].second["arriveBy"]); assertNull(fake.asked[0].second["arriveBy"])
+        assertEquals(setOf("w"), back.keys)
+        assertEquals(java.time.Instant.parse("2026-11-30T15:18:00Z").toEpochMilli(), back["w"]!!.leave)
+    }
+
     // --- everything on the phone ---
 
     private fun store(): Store {
@@ -202,6 +231,44 @@ class AppTest {
         compose.waitForIdle()
         assertEquals(1, s.rides.value.size)
         assertTrue(nav.top is Place.Ride)
+    }
+
+    @Test fun aRideEndingFarFromHomeLooksAfterTheLastWayHome() {
+        val s = store()
+        s.setHome(Home("Home", 52.47, 13.36, Station("de-h", "Südkreuz", 52.47, 13.36)))
+        val m = 60_000L
+        val now = System.currentTimeMillis()
+        val far = re1.copy(trip = "F", departure = now - 90 * m, scheduledDeparture = now - 90 * m, arrival = now - 5 * m, stops = listOf(
+            Stop("o", "S Ostkreuz Bhf (Berlin)", 52.5029, 13.4686, now - 90 * m, now - 90 * m),
+            Stop("ff", "Frankfurt (Oder), Bahnhof", 52.3367, 14.5470, now - 5 * m, null)))
+        val r = s.start(far, null, null)
+        s.end(r.id)
+        assertEquals("Frankfurt (Oder), Bahnhof", s.away.value!!.from.name)
+        s.imHome()
+        assertNull(s.away.value)
+        // Ending near home: not away.
+        val near = far.copy(trip = "N", stops = far.stops.map { it.copy(lat = 52.48, lon = 13.37) })
+        s.end(s.start(near, null, null).id)
+        assertNull(s.away.value)
+        // Starting a ride lets it go.
+        s.end(s.start(far.copy(trip = "F2"), null, null).id)
+        assertNotNull(s.away.value)
+        s.start(re1, null, null)
+        assertNull(s.away.value)
+    }
+
+    @Test fun theWidgetsLayout() {
+        compose.setContent {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color(0xFF203040)).padding(24.dp)) {
+                androidx.compose.ui.viewinterop.AndroidView({ c ->
+                    android.view.LayoutInflater.from(c).inflate(R.layout.widget_train, null).apply {
+                        findViewById<android.widget.TextView>(R.id.widget_title).text = "RE8 to Wismar · leaves Südkreuz 13:05 (+3)"
+                        findViewById<android.widget.TextView>(R.id.widget_text).text = "Platform 5 · Now between Blankenfelde and Südkreuz."
+                    }
+                }, androidx.compose.ui.Modifier.fillMaxWidth().height(150.dp))
+            }
+        }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/widget.png")
     }
 
     @Test fun ridesExportAndImportTheNewerEditWinning() {

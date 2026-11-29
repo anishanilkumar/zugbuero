@@ -295,3 +295,25 @@ internal fun GoBack(store: Store, d: Departure, live: Live?) {
 
 /** How many stops ahead are asked about at a time. */
 private const val BACK_STOPS = 5
+
+/** At the top of the board while you're away: tonight's last way home, and "I'm home". */
+@Composable
+internal fun AwayCard(store: Store) {
+    val p = LocalPalette.current
+    val away by store.away.collectAsState()
+    val a = away ?: return
+    Column(Modifier.fillMaxWidth().instrument(p, lit = true).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Stamp(stringResource(R.string.away_label), upper = true, color = p.gold)
+        val l = a.leaves
+        when {
+            l != null -> {
+                Text(stringResource(R.string.away_line, hm(l), shortName(a.from.name), a.lines, a.home?.let { hm(it) } ?: ""), style = Type.bodyStrong, color = p.ink)
+                val left = ((l - System.currentTimeMillis()) / 60_000).toInt()
+                if (left > 0) Stamp(stringResource(R.string.leaves_in, duration(left)), color = if (left <= 30) p.gold else p.inkDim)
+            }
+            a.none -> Text(stringResource(R.string.away_none, shortName(a.from.name)), style = Type.body, color = p.ink)
+            else -> Help(stringResource(R.string.away_looking, shortName(a.from.name)))
+        }
+        LinkBtn(stringResource(R.string.im_home), { store.imHome() }, color = p.inkDim)
+    }
+}

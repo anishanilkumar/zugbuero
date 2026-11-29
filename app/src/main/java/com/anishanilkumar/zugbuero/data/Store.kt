@@ -164,6 +164,8 @@ class Store(private val context: Context, transitous: Transitous? = null) {
         // looked at) are let go, so you're told only about this one.
         saveWatches(if (train.offline) emptyMap() else mapOf(train.trip to (_watches.value[train.trip]?.copy(train = train) ?: Watch(train, emptySet()))))
         TrainAlerts.clearProgress(context)
+        // On a train again: not waiting for the last way home any more.
+        if (_away.value != null) imHome()
         val r = Ride(UUID.randomUUID().toString(), now, train, now, crowding = crowding, plugs = plugs, tracked = _recordSignal.value)
         save(r)
         // Without the recorder, the background job watches the ride's train.
@@ -204,6 +206,12 @@ class Store(private val context: Context, transitous: Transitous? = null) {
         val r = ride(id) ?: return
         val now = System.currentTimeMillis()
         save(r.copy(endedAt = r.endedAt ?: now, updatedAt = now))
+        // Ended far from home: the last way home is looked after, from the stop the train had
+        // reached by now (by the timetable; you may have got off before the end).
+        if (r.endedAt == null) {
+            val reached = r.train.stops.drop(1).lastOrNull { !it.cancelled && (it.arrival ?: it.departure ?: Long.MAX_VALUE) <= now + 5 * 60_000 }
+            maybeAway(reached ?: r.train.stops.first(), now)
+        }
         // Off the train: no more notices about it. The train notification moves to your next train, if any.
         saveWatches(_watches.value - r.train.trip)
         TrainAlerts.clearProgress(context)
@@ -303,6 +311,33 @@ class Store(private val context: Context, transitous: Transitous? = null) {
         return added
     }
 
+    // --- away from home: the last way home (HomeWatch.kt) ---------------------------------------
+
+    private val _away = MutableStateFlow(runCatching { prefs.getString("away", null)?.let { Away.parse(JSONObject(it)) } }.getOrNull())
+    val away: StateFlow<Away?> = _away.asStateFlow()
+
+    @Synchronized
+    fun setAway(a: Away?) {
+        prefs.edit().apply { if (a == null) remove("away") else putString("away", a.toJson().toString()) }.apply()
+        _away.value = a
+    }
+
+    /** You're home (or don't want to be told): no more about the last way home. */
+    fun imHome() {
+        setAway(null)
+        HomeAlerts.clear(context)
+        HomeWatcher.stop(context)
+    }
+
+    /** A ride ended at [end]: far enough from home, you're away, and the last way home is looked after. */
+    private fun maybeAway(end: Stop, now: Long) {
+        val h = _home.value ?: return
+        val id = end.id ?: return
+        if (km(end.lat, end.lon, h.lat, h.lon) <= AWAY_KM) { if (_away.value != null) imHome(); return }
+        setAway(Away(Station(id, end.name, end.lat, end.lon), now))
+        HomeWatcher.schedule(context)
+    }
+
     // --- trains watched for delays and cancellations -------------------------------------------
 
     private val _watches = MutableStateFlow(readWatches())
@@ -347,8 +382,11 @@ class Store(private val context: Context, transitous: Transitous? = null) {
 
     @Synchronized
     private fun saveWatches(m: Map<String, Watch>) {
+        val changed = m.keys != _watches.value.keys
         prefs.edit().putString("watches", JSONArray(m.values.map { it.toJson() }).toString()).apply()
         _watches.value = m
+        // Your train changed: the widget says so (the notices' bookkeeping alone doesn't count).
+        if (changed) TrainWidget.refresh(context)
     }
 
     private fun readWatches(): Map<String, Watch> = runCatching {

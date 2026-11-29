@@ -32,6 +32,17 @@ working on board.
   without its route is drawn from them, cleaned of the jumps.
 - **Earlier trains**: the board goes back up to three hours, so a ride can be
   started on a train you got on without searching.
+- **Day trips**: from the board, out on one of its trains and back home (or to where
+  you set off) by a time, with at least so long there; the best ten, longest stay
+  first. One search for the whole way back (Transitous's one-to-all, backwards).
+- **The last train home**: a ride that ends more than 30 km from home leaves you away;
+  the board shows tonight's last way home, and you're told an hour and a quarter of an
+  hour before it leaves, and again if it changes. "I'm home" (or the next ride) ends it.
+- **A widget**: your next train, live, as the train notification says it; else the
+  next long rides from your favourite station.
+- **Deutschlandticket only**: every journey searched beyond regional trains (home by,
+  the way back, the last way home, day trips) is by local and regional transport
+  alone, never an ICE, IC or coach.
 - **Rides you took**: from the log, find the train (where you got on, the day, about
   when, up to a week back) and log it: where you got off, the answers, a note. Any
   train that has arrived can be logged from its page too. Saved as the timetable had

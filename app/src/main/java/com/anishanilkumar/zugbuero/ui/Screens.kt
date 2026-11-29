@@ -331,6 +331,7 @@ private fun FindScreen(store: Store, nav: Nav<Place>) {
         rides.firstOrNull { it.running }?.let { r ->
             Btn(stringResource(R.string.on_the_train_open, r.line, shortName(r.train.end.name)), { nav.go(Place.Ride(r.id)) }, Modifier.fillMaxWidth(), kind = BtnKind.Warm)
         }
+        AwayCard(store)
         MyTrainCard(store) { nav.go(Place.Trip(it)) }
         problem?.let { e -> Problem(say(e)) { problem = null } }
         locProblem?.let { Problem(stringResource(it)) { locProblem = null } }
@@ -451,6 +452,7 @@ private fun FindScreen(store: Store, nav: Nav<Place>) {
                         }
                     }
                 }
+                if (!b.offline) DayTrips(store, b.station, b.departures + more, minMinutes) { nav.go(Place.Trip(it)) }
             }
         }
         Attribution(b?.offline == true)

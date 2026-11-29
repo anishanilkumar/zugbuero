@@ -195,9 +195,16 @@ class Search(private val t: Transitous) {
     }
 
     /** Journeys from one place to another: a stop id, or "lat,lon". */
-    suspend fun plan(from: String, to: String, at: Long?, regionalOnly: Boolean = true, maxTransfers: Int? = 1): List<Journey> {
+    /**
+     * Journeys from one place to another: a stop id, or "lat,lon". [regionalOnly]: regional
+     * trains and the S-Bahn; else anything the Deutschlandticket covers ([LOCAL]: buses and
+     * trams too, never an ICE or IC). [arriveBy]: [at] is when to be there by, and the
+     * latest journeys that make it come back.
+     */
+    suspend fun plan(from: String, to: String, at: Long?, regionalOnly: Boolean = true, maxTransfers: Int? = 1, arriveBy: Boolean = false): List<Journey> {
         val data = t.obj("/api/v6/plan", mapOf("fromPlace" to from, "toPlace" to to, "time" to at?.let { Instant.ofEpochMilli(it).toString() },
-            "numItineraries" to 3, "transitModes" to if (regionalOnly) REGIONAL else null, "maxTransfers" to maxTransfers), ttlSec = 300)
+            "numItineraries" to 3, "transitModes" to if (regionalOnly) REGIONAL else LOCAL, "maxTransfers" to maxTransfers,
+            "arriveBy" to if (arriveBy) "true" else null), ttlSec = 300)
         return objects(data.optJSONArray("itineraries")).map { it ->
             Journey.parse(JSONObject().put("departure", it.getString("startTime")).put("arrival", it.getString("endTime"))
                 .put("transfers", it.optInt("transfers")).put("legs", JSONArray(objects(it.getJSONArray("legs")).map { leg(it) })))
@@ -216,6 +223,29 @@ class Search(private val t: Transitous) {
     suspend fun legGeometry(trip: String): Pair<String, Int>? {
         val g = t.obj("/api/v6/trip", mapOf("tripId" to trip), ttlSec = 60).optJSONArray("legs")?.optJSONObject(0)?.optJSONObject("legGeometry") ?: return null
         return g.optString("points").takeIf { it.isNotEmpty() }?.let { it to g.optInt("precision", 6) }
+    }
+
+    /**
+     * The last way home from [from] tonight: the journeys that still get you to [home]'s
+     * station by [by] (the small hours: the night's last trains), latest leaving last.
+     */
+    suspend fun lastHome(from: String, home: Home, by: Long): Journey? =
+        plan(from, home.place, by, regionalOnly = false, maxTransfers = null, arriveBy = true).maxByOrNull { it.departure }
+
+    /**
+     * Everywhere you can still get back from to [to] (a stop) by [by], and the latest you
+     * can leave each: by stop id, epoch ms. One search for the whole map (a day trip's way back).
+     */
+    suspend fun backBy(to: String, by: Long, maxMinutes: Int = 300): Map<String, Back> {
+        val data = t.obj("/api/v6/one-to-all", mapOf("one" to to, "time" to Instant.ofEpochMilli(by).toString(), "arriveBy" to "true",
+            "maxTravelTime" to maxMinutes, "maxTransfers" to 2, "transitModes" to LOCAL), ttlSec = 600)
+        val out = HashMap<String, Back>()
+        for (a in objects(data.optJSONArray("all"))) {
+            val p = a.getJSONObject("place")
+            val leave = p.str("departure")?.let { OffsetDateTime.parse(it).toInstant().toEpochMilli() } ?: continue
+            out[p.getString("stopId")] = Back(p.getString("name"), p.getDouble("lat"), p.getDouble("lon"), leave, a.optInt("duration"))
+        }
+        return out
     }
 
     /** One train as it runs now: every stop with its live and planned times, and what's cancelled. */
@@ -242,6 +272,8 @@ class Search(private val t: Transitous) {
     companion object {
         /** What counts as a regional train: RE and RB are REGIONAL_RAIL, the S-Bahn SUBURBAN. */
         const val REGIONAL = "REGIONAL_RAIL,SUBURBAN"
+        /** Everything the Deutschlandticket covers: local and regional transport, never long-distance trains or coaches. */
+        const val LOCAL = "REGIONAL_FAST_RAIL,REGIONAL_RAIL,SUBURBAN,SUBWAY,TRAM,BUS,FERRY"
         val RADII_KM = listOf(3.0, 8.0, 20.0, 50.0)
         const val SAME_PLACE_KM = 0.5
 
@@ -288,6 +320,9 @@ class Search(private val t: Transitous) {
             .put("track", p.str("track") ?: JSONObject.NULL).put("cancelled", p.optBoolean("cancelled"))
     }
 }
+
+/** Where a day trip's way back starts: the latest you can leave [name] and still be back, and how long it takes. */
+data class Back(val name: String, val lat: Double, val lon: Double, val leave: Long, val minutes: Int)
 
 /** A place found by name for home: an address, a street or a stop. */
 data class Spot(val name: String, val lat: Double, val lon: Double)
