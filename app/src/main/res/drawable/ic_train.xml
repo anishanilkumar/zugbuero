@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar mark for a ride being recorded (RE): a train's front, house line style. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="20" android:viewportHeight="20">
+    <path android:pathData="M5,2.5h10a1,1 0,0 1,1 1v9a2,2 0,0 1,-2 2H6a2,2 0,0 1,-2 -2v-9a1,1 0,0 1,1 -1ZM4,8h12" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M7,11.5h0.01M13,11.5h0.01M7,14.5l-2,3M13,14.5l2,3" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

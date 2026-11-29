@@ -1,0 +1,21 @@
+{
+  "about": "Whether a regional train has sockets, by operator and line, from what operators publish about their trains. A guess to start from: a ride's own answer always wins over this. The first entry that matches is used; plugs is yes, some (depends on the train) or no; lines empty means every line of that operator.",
+  "entries": [
+    {
+      "operator": "ODEG",
+      "lines": [],
+      "plugs": "yes",
+      "trains": "Desiro HC and KISS (Netz Elbe-Spree)",
+      "source": "ODEG's Netz Elbe-Spree fact sheet: a socket at every double seat",
+      "url": "https://www.odeg-nes.de/fileadmin/user_upload/ODEG_Faktenblatt_Betriebsaufnahme_Netz_Elbe-Spree_Bildschirmansicht.pdf"
+    },
+    {
+      "operator": "DB Regio AG Nordost",
+      "lines": [],
+      "plugs": "some",
+      "trains": "modernised double-deck coaches and Talent 2 on Netz Elbe-Spree; other lines vary",
+      "source": "DB Regio's Netz Elbe-Spree page: sockets for charging, more added in the refit",
+      "url": "https://www.dbregio-berlin-brandenburg.de/db-regio-no/inbetriebnahmen/elbe-spree"
+    }
+  ]
+}

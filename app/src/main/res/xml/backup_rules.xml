@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's own backup (to your Google account, end-to-end encrypted where the phone supports it):
+     the rides and settings, so a new phone has them. Not the timetable, which is fetched again. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="zug/rides.json" />
+        <include domain="sharedpref" path="zug.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="zug/rides.json" />
+        <include domain="sharedpref" path="zug.xml" />
+    </device-transfer>
+</data-extraction-rules>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="file" path="zug/rides.json" />
+    <include domain="sharedpref" path="zug.xml" />
+</full-backup-content>
