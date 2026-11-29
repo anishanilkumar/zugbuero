@@ -246,6 +246,22 @@ private fun FindScreen(store: Store, nav: Nav<Place>) {
     var busy by remember { mutableStateOf(false) }
     var locating by remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
+    var again by remember { mutableIntStateOf(0) }
+
+    // Back in the app: ask again when the last answer failed or is a few minutes old. A phone
+    // that was asleep (its network paused) then gets a live board without a restart.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        val watcher = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                val b = board
+                if (problem != null || b == null || b.offline || System.currentTimeMillis() - b.fetchedAt > 3 * 60_000) { problem = null; again++ }
+                if (locProblem != null) { locProblem = null; tick++ }
+            }
+        }
+        lifecycle.addObserver(watcher)
+        onDispose { lifecycle.removeObserver(watcher) }
+    }
 
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (canLocate(context)) { store.setUseLocation(true); tick++ } else locProblem = R.string.location_refused
@@ -280,7 +296,7 @@ private fun FindScreen(store: Store, nav: Nav<Place>) {
     }
 
     // The board, from Transitous, else the phone's timetable, else the last one saved.
-    LaunchedEffect(station?.id, at, minMinutes, online) {
+    LaunchedEffect(station?.id, at, minMinutes, online, again) {
         val s = station ?: return@LaunchedEffect
         busy = true; more = emptyList(); places = null
         val live = if (online) runCatching { store.search.departures(s.id, at, minMinutes) } else null
