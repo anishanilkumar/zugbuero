@@ -736,7 +736,7 @@ private fun StartRide(recordSignal: Boolean, onGo: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Btn(stringResource(R.string.start_ride), {
             val want = buildList {
-                if (recordSignal) { add(Manifest.permission.ACCESS_FINE_LOCATION); add(Manifest.permission.READ_PHONE_STATE) }
+                if (recordSignal) add(Manifest.permission.ACCESS_FINE_LOCATION)
                 if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
             }.filter { !can(context, it) }
             if (want.isEmpty()) onGo() else ask.launch(want.toTypedArray())

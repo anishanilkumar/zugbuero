@@ -138,7 +138,7 @@ internal fun SettingsScreen(store: Store, nav: Nav<Place>) {
             Toggle(stringResource(R.string.record_signal), stringResource(R.string.record_signal_help), recordSignal) { on ->
                 if (!on) store.setRecordSignal(false)
                 else if (can(context, Manifest.permission.ACCESS_FINE_LOCATION)) store.setRecordSignal(true)
-                else askRecord.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.READ_PHONE_STATE))
+                else askRecord.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION))
             }
         }
         Section(stringResource(R.string.offline_timetable)) {

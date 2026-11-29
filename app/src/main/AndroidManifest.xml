@@ -9,8 +9,6 @@
     <!-- The ride recorder: a foreground service while a ride records, with its own notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-    <!-- The network's name (LTE, 5G) beside the signal, only on a recorded ride; optional. -->
-    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application

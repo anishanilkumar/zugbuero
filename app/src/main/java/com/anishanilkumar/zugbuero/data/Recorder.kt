@@ -42,7 +42,7 @@ import kotlinx.coroutines.launch
  * a delay past your threshold, a cancellation or a shortened run is told once.
  *
  * The signal is the phone's own reading: bars 0–4 (SignalStrength.level) and the
- * network (LTE, 5G...) when the phone-state permission was given. No bars, or no
+ * network isn't named (that permission reads as phone-call access). No bars, or no
  * reading at all, is a dead spot.
  */
 class Recorder : Service(), LocationListener {
@@ -125,7 +125,9 @@ class Recorder : Service(), LocationListener {
         val tm = getSystemService(TelephonyManager::class.java)
         val strength = runCatching { tm.signalStrength }.getOrNull()
         val level = strength?.level ?: -1
-        val net = if (can(this, Manifest.permission.READ_PHONE_STATE)) runCatching { netName(tm.dataNetworkType) }.getOrDefault("") else ""
+        // Only the bars: naming the network (LTE, 5G) needs a permission Android calls
+        // "make and manage phone calls", which isn't worth asking for.
+        val net = ""
         return level to net
     }
 

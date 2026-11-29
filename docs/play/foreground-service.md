@@ -20,5 +20,5 @@ Description to paste:
 rides" → a train → Start ride → the notification → End ride. Record it on the
 phone (Quick Settings → Screen record) and upload it unlisted to YouTube.
 
-`READ_PHONE_STATE` only names the network (LTE, 5G) beside the signal on a
-recorded ride; it's optional and not a restricted permission.
+The app doesn't ask for `READ_PHONE_STATE` (since 0.1.6): the signal's bars
+need no permission.
