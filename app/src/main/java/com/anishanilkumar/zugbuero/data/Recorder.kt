@@ -39,7 +39,8 @@ import kotlinx.coroutines.launch
  * notification offers to end it; two hours after the train was due, it ends itself.
  *
  * Every two minutes, with signal, it also asks how the train runs (TrainWatch):
- * a delay past your threshold, a cancellation or a shortened run is told once.
+ * a delay past your threshold, a cancellation or a shortened run is told once,
+ * and its notification says the next stop and when you'll be at the end.
  *
  * The signal is the phone's own reading: bars 0–4 (SignalStrength.level) and the
  * network isn't named (that permission reads as phone-call access). No bars, or no
@@ -51,6 +52,11 @@ class Recorder : Service(), LocationListener {
     private var nearOffered = false
     private var lastAt = 0L
     private var askedAt = 0L
+    /** When GPS last gave a good fix. */
+    private var goodAt = 0L
+    /** Where the train is, as its notification says it (TrainAlerts.progress); null before the first answer. */
+    @Volatile private var progress: Pair<String, String>? = null
+    @Volatile private var nearShown = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val store get() = (application as ZugApp).store
@@ -91,7 +97,11 @@ class Recorder : Service(), LocationListener {
             if (System.currentTimeMillis() - lastAt > EVERY_MS * 2) lastKnown()?.let { onLocationChanged(it) }
             if (System.currentTimeMillis() - askedAt > ASK_MS && Net.online.value && store.watching(ride.train.trip)) {
                 askedAt = System.currentTimeMillis()
-                scope.launch { TrainAlerts.check(this@Recorder, store, ride.train.trip) }
+                scope.launch {
+                    val live = TrainAlerts.check(this@Recorder, store, ride.train.trip) ?: return@launch
+                    progress = TrainAlerts.progress(this@Recorder, ride.train, live)
+                    store.ride(ride.id)?.takeIf { it.running }?.let { getSystemService(NotificationManager::class.java).notify(NOTE, notification(it, near = nearShown)) }
+                }
             }
             handler.postDelayed(this, EVERY_MS)
         }
@@ -108,6 +118,12 @@ class Recorder : Service(), LocationListener {
     override fun onLocationChanged(location: Location) {
         val id = rideId ?: return
         val now = System.currentTimeMillis()
+        // A good GPS fix wins. The network's guess (cell towers, often hundreds of metres off)
+        // is taken only when GPS has had nothing good for a while, so the signal is still read
+        // in a cutting; the map draws the ride along the rails anyway (Shape.kt).
+        val good = location.provider == LocationManager.GPS_PROVIDER && (!location.hasAccuracy() || location.accuracy <= GOOD_M)
+        if (good) goodAt = now
+        else if (now - goodAt < GPS_GRACE_MS || location.hasAccuracy() && location.accuracy > WORST_M) return
         if (now - lastAt < EVERY_MS / 2) return
         lastAt = now
         val (level, net) = signal()
@@ -116,6 +132,7 @@ class Recorder : Service(), LocationListener {
         val end = ride.train.end
         if (!nearOffered && km(location.latitude, location.longitude, end.lat, end.lon) < NEAR_KM) {
             nearOffered = true
+            nearShown = true
             getSystemService(NotificationManager::class.java).notify(NOTE, notification(ride, near = true))
         }
     }
@@ -150,8 +167,9 @@ class Recorder : Service(), LocationListener {
         val where = shortName(ride.train.end.name)
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_train)
-            .setContentTitle(if (near) getString(R.string.ride_nearly_at, where) else getString(R.string.ride_line_to, ride.line, where))
-            .setContentText(if (near) getString(R.string.ride_end_question) else getString(R.string.ride_recording))
+            .setContentTitle(if (near) getString(R.string.ride_nearly_at, where) else progress?.first ?: getString(R.string.ride_line_to, ride.line, where))
+            .setContentText(if (near) getString(R.string.ride_end_question) else progress?.second ?: getString(R.string.ride_recording))
+            .setSubText(if (near) null else getString(R.string.ride_recording))
             .setOngoing(true)
             .setOnlyAlertOnce(!near)
             .setContentIntent(open)
@@ -185,6 +203,12 @@ class Recorder : Service(), LocationListener {
         private const val NEAR_KM = 1.5
         private const val GIVE_UP_MS = 2 * 3600_000L
         private const val ASK_MS = 2 * 60_000L
+        /** A GPS fix this accurate (metres) is good; worse ones count as guesses. */
+        private const val GOOD_M = 50f
+        /** Worse than this (metres), a fix isn't kept at all. */
+        private const val WORST_M = 1500f
+        /** Guesses are left out while GPS gave a good fix this recently. */
+        private const val GPS_GRACE_MS = 30_000L
 
         fun can(context: Context, permission: String) =
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

@@ -3,6 +3,7 @@ package com.anishanilkumar.zugbuero.data
 import android.content.Context
 import com.anishanilkumar.zugbuero.BuildConfig
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +34,7 @@ class Store(private val context: Context, transitous: Transitous? = null) {
     private val prefs = context.getSharedPreferences("zug", Context.MODE_PRIVATE)
     val transitous = transitous ?: Transitous(prefs = prefs)
     val search = Search(this.transitous)
-    @Suppress("unused") private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val offline = Offline(File(context.noBackupFilesDir, "bb.sqlite"))
 
     /** Every ride, deleted ones left out at once (nothing to tell a server). Before [_rides], which fills it. */
@@ -159,20 +160,57 @@ class Store(private val context: Context, transitous: Transitous? = null) {
     fun start(train: Departure, crowding: Crowding?, plugs: Boolean?): Ride {
         val now = System.currentTimeMillis()
         running?.let { save(it.copy(endedAt = now, updatedAt = now)) }
-        if (!train.offline && !watching(train.trip)) saveWatches(_watches.value + (train.trip to Watch(train, emptySet())))
+        // The ride's train is now your train: the others watched (one you meant to take, one you
+        // looked at) are let go, so you're told only about this one.
+        saveWatches(if (train.offline) emptyMap() else mapOf(train.trip to (_watches.value[train.trip]?.copy(train = train) ?: Watch(train, emptySet()))))
+        TrainAlerts.clearProgress(context)
         val r = Ride(UUID.randomUUID().toString(), now, train, now, crowding = crowding, plugs = plugs, tracked = _recordSignal.value)
         save(r)
         // Without the recorder, the background job watches the ride's train.
         if (!r.tracked && !train.offline) TrainWatcher.schedule(context)
+        scope.launch { fetchShape(r.id) }
         return r
+    }
+
+    /**
+     * A ride you took without starting it here: on [train] from its first stop to the stop
+     * at [offAt] (where you got off), as it ran by the timetable, with your answers. Saved
+     * as finished, without a signal track, and nothing is watched.
+     */
+    fun addPast(train: Departure, offAt: Int, crowding: Crowding?, plugs: Boolean?, note: String): Ride {
+        val k = offAt.coerceIn(1, train.stops.lastIndex)
+        val off = train.stops[k]
+        val ridden = train.copy(stops = train.stops.subList(0, k + 1), arrival = off.arrival ?: off.departure ?: train.arrival)
+        val now = System.currentTimeMillis()
+        val r = Ride(UUID.randomUUID().toString(), now, ridden, ridden.departure, endedAt = ridden.arrival,
+            crowding = crowding, plugs = plugs, note = note.trim(), tracked = false)
+        save(r)
+        scope.launch { fetchShape(r.id) }
+        return r
+    }
+
+    /**
+     * The ride's route along the rails, for the map, kept with the ride. Quietly
+     * nothing without signal, or once Transitous no longer knows the train (a day or so on).
+     */
+    suspend fun fetchShape(id: String) {
+        val r = ride(id) ?: return
+        if (r.shape.isNotEmpty() || r.train.offline || !com.anishanilkumar.zugbuero.core.Net.online.value) return
+        val shape = runCatching { search.shape(r.train.trip, r.train) }.getOrNull()?.takeIf { it.size >= 2 } ?: return
+        edit(id) { it.copy(shape = shape) }
     }
 
     fun end(id: String) {
         val r = ride(id) ?: return
         val now = System.currentTimeMillis()
         save(r.copy(endedAt = r.endedAt ?: now, updatedAt = now))
+        // Off the train: no more notices about it. The train notification moves to your next train, if any.
+        saveWatches(_watches.value - r.train.trip)
+        TrainAlerts.clearProgress(context)
+        if (_watches.value.isNotEmpty()) TrainWatcher.schedule(context)
     }
 
+    @Synchronized
     fun edit(id: String, change: (Ride) -> Ride) {
         val r = ride(id) ?: return
         save(change(r).copy(updatedAt = System.currentTimeMillis()))
@@ -272,13 +310,28 @@ class Store(private val context: Context, transitous: Transitous? = null) {
 
     fun watching(trip: String) = trip in _watches.value
 
+    /**
+     * Your next train: the one you mean to take. One at a time: it replaces the one
+     * chosen before. The train of a running ride stays watched too (you may be on it,
+     * changing to this one).
+     */
     fun watch(train: Departure) {
-        if (watching(train.trip)) return
-        saveWatches(_watches.value + (train.trip to Watch(train, emptySet())))
+        val ride = running?.train?.trip
+        val keep = _watches.value.filterKeys { it == ride || it == train.trip }
+        saveWatches(keep + (train.trip to (keep[train.trip] ?: Watch(train, emptySet()))))
         TrainWatcher.schedule(context)
     }
 
-    fun unwatch(trip: String) = saveWatches(_watches.value - trip)
+    fun unwatch(trip: String) {
+        if (trip == mainTrip()) TrainAlerts.clearProgress(context)
+        saveWatches(_watches.value - trip)
+    }
+
+    /** The train you'll take next (not the one you're on), if you chose one. */
+    val nextTrain: Watch? get() = _watches.value.values.firstOrNull { it.train.trip != running?.train?.trip }
+
+    /** The train the train notification is about: the one you're on, else the one you'll take. */
+    fun mainTrip(): String? = running?.train?.trip?.takeIf { watching(it) } ?: nextTrain?.train?.trip
 
     @Synchronized
     fun said(trip: String, key: String) {

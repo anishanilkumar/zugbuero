@@ -81,6 +81,8 @@ import com.anishanilkumar.zugbuero.data.crowding
 import com.anishanilkumar.zugbuero.data.deadSpots
 import com.anishanilkumar.zugbuero.data.duration
 import com.anishanilkumar.zugbuero.data.hm
+import com.anishanilkumar.zugbuero.data.indexOf
+import com.anishanilkumar.zugbuero.data.whereNow
 import com.anishanilkumar.zugbuero.data.km
 import com.anishanilkumar.zugbuero.data.passport
 import com.anishanilkumar.zugbuero.data.passportNear
@@ -104,7 +106,9 @@ import kotlin.coroutines.resume
 sealed interface Place {
     data object Welcome : Place
     data object Find : Place
-    data class Trip(val train: Departure) : Place
+    /** One train; [past]: looked up to log a ride you took (Log, add a ride). */
+    data class Trip(val train: Departure, val past: Boolean = false) : Place
+    data object AddPast : Place
     data class OneChange(val from: Station, val place: com.anishanilkumar.zugbuero.data.Place, val at: Long?) : Place
     data class Ride(val id: String) : Place
     data object Log : Place
@@ -123,7 +127,8 @@ fun Screens(store: Store, nav: Nav<Place>) {
     when (val p = nav.top) {
         Place.Welcome -> WelcomeScreen(store, nav)
         Place.Find -> FindScreen(store, nav)
-        is Place.Trip -> TripScreen(store, p.train, nav)
+        is Place.Trip -> TripScreen(store, p.train, nav, p.past)
+        Place.AddPast -> AddPastScreen(store, nav)
         is Place.OneChange -> OneChangeScreen(store, p, nav)
         is Place.Ride -> RideScreen(store, p.id, nav)
         Place.Log -> LogScreen(store, nav)
@@ -326,6 +331,7 @@ private fun FindScreen(store: Store, nav: Nav<Place>) {
         rides.firstOrNull { it.running }?.let { r ->
             Btn(stringResource(R.string.on_the_train_open, r.line, shortName(r.train.end.name)), { nav.go(Place.Ride(r.id)) }, Modifier.fillMaxWidth(), kind = BtnKind.Warm)
         }
+        MyTrainCard(store) { nav.go(Place.Trip(it)) }
         problem?.let { e -> Problem(say(e)) { problem = null } }
         locProblem?.let { Problem(stringResource(it)) { locProblem = null } }
 
@@ -370,7 +376,8 @@ private fun FindScreen(store: Store, nav: Nav<Place>) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(stringResource(R.string.now), at == null, { at = null })
             Stepper(at?.let { (if (LocalDate.now() != Instant.ofEpochMilli(it).atZone(zone).toLocalDate()) dayOf(it) + " " else "") + hm(it) } ?: stringResource(R.string.leave_at),
-                onLess = { at = ((at ?: System.currentTimeMillis()) - 30 * 60_000).coerceAtLeast(System.currentTimeMillis()) },
+                // Back too, up to a few hours: a train you got on without searching, to start the ride on.
+                onLess = { at = ((at ?: System.currentTimeMillis()) - 30 * 60_000).coerceAtLeast(System.currentTimeMillis() - EARLIEST_MS) },
                 onMore = { at = (at ?: System.currentTimeMillis()) + 30 * 60_000 })
             if (useLocation) {
                 if (locating) Stamp(stringResource(R.string.locating))
@@ -397,6 +404,10 @@ private fun FindScreen(store: Store, nav: Nav<Place>) {
                 val canMake = reach?.let { j -> everything.filter { it.departure >= j.arrival } } ?: everything
                 val missed = everything.size - canMake.size
                 if (missed > 0) Stamp(pluralStringResource(R.plurals.leave_before_you, missed, missed))
+                val earliest = System.currentTimeMillis() - EARLIEST_MS
+                if ((at ?: System.currentTimeMillis()) > earliest + 60_000) {
+                    LinkBtn(stringResource(R.string.earlier), { at = ((at ?: System.currentTimeMillis()) - 60 * 60_000).coerceAtLeast(earliest) })
+                }
                 if (canMake.isEmpty()) Help(stringResource(R.string.no_direct_soon, duration(minMinutes)))
                 Column {
                     canMake.forEachIndexed { i, d ->
@@ -447,6 +458,8 @@ private fun FindScreen(store: Store, nav: Nav<Place>) {
 }
 
 private const val FAVOURITE_KM = 30.0
+/** How far back the board goes: trains you may already be on. */
+private const val EARLIEST_MS = 3 * 3600_000L
 private const val WALK_KM = 0.8
 
 /** Find a station by name: Transitous when there's signal, the phone's timetable when not. */
@@ -492,7 +505,7 @@ internal fun Attribution(offline: Boolean) {
 
 /** One train in the list: when, which, where to and how long, and its marks. */
 @Composable
-private fun TrainRow(d: Departure, rides: List<Ride>, table: List<PlugEntry>, borders: Borders?, first: Boolean, onClick: () -> Unit) {
+internal fun TrainRow(d: Departure, rides: List<Ride>, table: List<PlugEntry>, borders: Borders?, first: Boolean, onClick: () -> Unit) {
     val p = LocalPalette.current
     Row(
         Modifier.fillMaxWidth().then(if (first) Modifier else Modifier.ruleAbove(p.engrave)).heightIn(min = 72.dp)
@@ -567,7 +580,7 @@ private fun PlaceRow(place: com.anishanilkumar.zugbuero.data.Place, borders: Bor
 // --- one train ------------------------------------------------------------------------------
 
 @Composable
-private fun TripScreen(store: Store, d: Departure, nav: Nav<Place>) {
+private fun TripScreen(store: Store, d: Departure, nav: Nav<Place>, past: Boolean = false) {
     val p = LocalPalette.current
     val context = LocalContext.current
     val online by Net.online.collectAsState()
@@ -579,6 +592,9 @@ private fun TripScreen(store: Store, d: Departure, nav: Nav<Place>) {
     val ctx = LocalContext.current
     var homeBy by remember { mutableStateOf<Result<Journey?>?>(null) }
     var asking by remember { mutableStateOf(false) }
+    val (live, now) = rememberLive(store, d)
+    val stops = stopsOf(d, live)
+    val at = whereNow(stops, now)
 
     LaunchedEffect(d.trip, home, online) {
         val h = home ?: return@LaunchedEffect
@@ -613,7 +629,15 @@ private fun TripScreen(store: Store, d: Departure, nav: Nav<Place>) {
             d.delayMinutes >= 3 -> Text(stringResource(R.string.late_planned, d.delayMinutes, hm(d.scheduledDeparture)), style = Type.bodyStrong, color = p.gold)
             d.realtime -> Stamp(stringResource(R.string.on_time_live))
         }
-        if (!d.offline && !d.cancelled) WatchTrain(store, d)
+        if (!d.cancelled) WhereLine(stops, at, live, d.offline)
+        if (!past && !d.offline && !d.cancelled) MyTrain(store, d)
+        // Looked up to log a ride you took: that comes first.
+        if (past) LogPast(store, d) { nav.replace(Place.Ride(it.id)) }
+
+        Section(stringResource(R.string.stops)) {
+            StopLine(stops, indexOf(stops, d.stops.first()).coerceAtLeast(0), indexOf(stops, d.end).takeIf { it >= 0 } ?: stops.lastIndex,
+                if (d.cancelled) null else at)
+        }
 
         Section(stringResource(R.string.on_board)) {
             Fact(stringResource(R.string.seats), if (d.startsHere) stringResource(R.string.seats_starts_here)
@@ -641,7 +665,7 @@ private fun TripScreen(store: Store, d: Departure, nav: Nav<Place>) {
             passport(d.stops, borders)?.let { PassportLine(it, (d.endsEarlyAt ?: d.end).name) }
         }
 
-        Section(stringResource(R.string.home_by)) {
+        if (!past) Section(stringResource(R.string.home_by)) {
             val h = home
             val r = homeBy
             when {
@@ -659,7 +683,10 @@ private fun TripScreen(store: Store, d: Departure, nav: Nav<Place>) {
             }
         }
 
-        if (asking) Ask(onStart = { crowd, plug ->
+        // A train that has arrived (or one looked up to log): log the ride you took on it.
+        if (past) {}
+        else if (System.currentTimeMillis() > d.arrival) LogPast(store, d) { nav.replace(Place.Ride(it.id)) }
+        else if (asking) Ask(onStart = { crowd, plug ->
             val r = store.start(d, crowd, plug)
             if (r.tracked) Recorder.start(context)
             asking = false
@@ -667,21 +694,6 @@ private fun TripScreen(store: Store, d: Departure, nav: Nav<Place>) {
         }, onCancel = { asking = false })
         else StartRide(recordSignal) { asking = true }
 
-        Section(stringResource(R.string.stops)) {
-            Column {
-                d.stops.forEachIndexed { i, s ->
-                    val ends = i == 0 || i == d.stops.lastIndex
-                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                        Stamp((if (i == 0) s.departure ?: s.time else s.time)?.let { hm(it) } ?: "", Modifier.width(56.dp),
-                            color = if (s.cancelled) p.alert else if (ends) p.ink else p.inkDim)
-                        Text(s.name + if (s.cancelled) " · " + stringResource(R.string.not_stopping) else "",
-                            style = (if (ends) Type.bodyStrong else Type.small).merge(
-                                if (s.cancelled) TextStyle(textDecoration = TextDecoration.LineThrough) else TextStyle()),
-                            color = if (s.cancelled) p.inkDim else if (ends) p.ink else p.inkDim)
-                    }
-                }
-            }
-        }
         Attribution(d.offline)
     }
 }
@@ -696,29 +708,6 @@ private fun PassportLine(it: Passport, end: String) {
             else stringResource(R.string.passport_near, shortName(end), it.km.coerceAtLeast(1.0).toInt(), country(it.country)),
             style = Type.body, color = p.ink)
     }
-}
-
-/**
- * Before boarding: ask to be told when this train is late (by your threshold, in
- * Settings) or cancelled. Watched until it has arrived; a ride on it is watched anyway.
- */
-@Composable
-private fun WatchTrain(store: Store, d: Departure) {
-    val p = LocalPalette.current
-    val context = LocalContext.current
-    val watches by store.watches.collectAsState()
-    val lateBy by store.lateBy.collectAsState()
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { store.watch(d) }
-    if (System.currentTimeMillis() > d.arrival) return
-    if (d.trip in watches) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(stringResource(R.string.watching, lateBy), Modifier.weight(1f), style = Type.small, color = p.go)
-            LinkBtn(stringResource(R.string.stop), { store.unwatch(d.trip) }, color = p.inkDim)
-        }
-    } else LinkBtn(stringResource(R.string.tell_me_late), {
-        if (Build.VERSION.SDK_INT >= 33 && !can(context, Manifest.permission.POST_NOTIFICATIONS)) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
-        else store.watch(d)
-    })
 }
 
 @Composable
@@ -765,14 +754,14 @@ private fun Ask(onStart: (Crowding?, Boolean?) -> Unit, onCancel: () -> Unit) {
 }
 
 @Composable
-private fun CrowdingChips(value: Crowding?, onChange: (Crowding?) -> Unit) {
+internal fun CrowdingChips(value: Crowding?, onChange: (Crowding?) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (c in Crowding.entries) Chip(crowdLabel(c), value == c, { onChange(if (value == c) null else c) })
     }
 }
 
 @Composable
-private fun PlugChips(value: Boolean?, onChange: (Boolean?) -> Unit) {
+internal fun PlugChips(value: Boolean?, onChange: (Boolean?) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip(stringResource(R.string.yes), value == true, { onChange(if (value == true) null else true) })
         Chip(stringResource(R.string.no), value == false, { onChange(if (value == false) null else false) })
@@ -838,6 +827,10 @@ private fun RideScreen(store: Store, id: String, nav: Nav<Place>) {
     }
     val ctx = LocalContext.current
     var note by remember(id) { mutableStateOf(ride.note) }
+    // A ride that has ended is drawn as it was planned: no asking how it runs.
+    val (live, now) = if (ride.running) rememberLive(store, ride.train) else null to System.currentTimeMillis()
+    val stops = stopsOf(ride.train, live)
+    val at = whereNow(stops, now)
     var deleting by remember { mutableStateOf(false) }
     Page(stringResource(if (nav.stack.size > 1 && nav.stack[nav.stack.size - 2] == Place.Log) R.string.log else R.string.app_name), { nav.back() }) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -845,10 +838,17 @@ private fun RideScreen(store: Store, id: String, nav: Nav<Place>) {
             Stamp(listOf(dayOf(ride.startedAt), "${hm(ride.startedAt)}–${ride.endedAt?.let { hm(it) } ?: stringResource(R.string.now_lower)}",
                 ride.endedAt?.let { duration(((it - ride.startedAt) / 60_000).toInt()) } ?: stringResource(R.string.running)).joinToString(" · "))
         }
+        if (ride.running) WhereLine(stops, at, live, ride.train.offline)
         if (ride.running) {
             Btn(stringResource(R.string.end_ride), { if (ride.tracked) Recorder.end(context); store.end(ride.id) }, Modifier.fillMaxWidth(), kind = BtnKind.Warm, minHeight = 56.dp)
             Help(stringResource(if (ride.tracked) R.string.recording_help else R.string.not_recording_help))
         }
+        // On a ride, where the train is comes first; once it's over, the stops are a record at the end.
+        if (ride.running) Section(stringResource(R.string.stops)) {
+            StopLine(stops, indexOf(stops, ride.train.stops.first()).coerceAtLeast(0),
+                indexOf(stops, ride.train.end).takeIf { it >= 0 } ?: stops.lastIndex, if (ride.running) at else null)
+        }
+        if (ride.running && !ride.train.offline) GoBack(store, ride.train, live)
         Section(stringResource(R.string.how_crowded)) { CrowdingChips(ride.crowding) { c -> store.edit(ride.id) { it.copy(crowding = c) } } }
         Section(stringResource(R.string.plug_at_seat)) { PlugChips(ride.plugs) { v -> store.edit(ride.id) { it.copy(plugs = v) } } }
         Section(stringResource(R.string.signal)) {
@@ -872,16 +872,15 @@ private fun RideScreen(store: Store, id: String, nav: Nav<Place>) {
             Field(null, note, { note = it }, placeholder = stringResource(R.string.note_placeholder), minLines = 2)
             if (note != ride.note) Btn(stringResource(R.string.save_note), { store.edit(ride.id) { it.copy(note = note.trim()) } }, kind = BtnKind.Primary)
         }
+        if (!ride.running) Section(stringResource(R.string.stops)) {
+            StopLine(stops, indexOf(stops, ride.train.stops.first()).coerceAtLeast(0), indexOf(stops, ride.train.end).takeIf { it >= 0 } ?: stops.lastIndex, null)
+        }
         if (!ride.running) {
             if (deleting) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.delete_ride_q), Modifier.weight(1f), style = Type.body, color = p.ink)
                 Btn(stringResource(R.string.delete), { store.delete(ride.id); nav.back() }, kind = BtnKind.Danger)
                 Btn(stringResource(R.string.keep), { deleting = false }, kind = BtnKind.Quiet)
             } else LinkBtn(stringResource(R.string.delete_ride), { deleting = true }, color = p.alert)
-        }
-        Section(stringResource(R.string.stops)) {
-            Column { ride.train.stops.forEachIndexed { i, s -> Row(Modifier.padding(vertical = 2.dp)) {
-                Stamp((if (i == 0) s.departure ?: s.time else s.time)?.let { hm(it) } ?: "", Modifier.width(56.dp)); Text(s.name, style = Type.small, color = p.inkDim) } } }
         }
     }
 }
@@ -915,6 +914,7 @@ private fun LogScreen(store: Store, nav: Nav<Place>) {
             Grow()
             if (rides.isNotEmpty()) LinkBtn(stringResource(R.string.map), { nav.go(Place.Map(null)) })
         }
+        Btn(stringResource(R.string.add_past), { nav.go(Place.AddPast) }, Modifier.fillMaxWidth(), kind = BtnKind.Quiet)
         if (rides.isEmpty()) { Empty(stringResource(R.string.no_rides), stringResource(R.string.no_rides_text)); return@Page }
         val minutes = rides.mapNotNull { r -> r.endedAt?.let { ((it - r.startedAt) / 60_000).toInt() } }.sum()
         val places = rides.map { shortName(it.train.end.name) }.toSet().size

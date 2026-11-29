@@ -20,11 +20,11 @@ Under each train, what matters for working:
 • Passport: the train crosses a border, or ends a short hop from one
 • Home by: when you'd be back if you turned around at the end
 
-Late trains show their delay. A cancelled train stays in the list, struck through, so you know why it's missing. Ask to be told about a train before you board, and on a ride you're told when it's late, cancelled or ending early.
+Late trains show their delay. A cancelled train stays in the list, struck through, so you know why it's missing. Choose your next train and see where it is on a line that fills as it goes by; you're told when it's late, cancelled or ending early, and on a ride, if you want to turn back, where to get off and how long you'd wait.
 
 Also:
 • Places one change away
-• A map of everywhere one train takes you, and of your rides coloured by signal
+• A map of where the trains from your station end, and of your rides coloured by signal
 • Offline search for Berlin-Brandenburg
 • A log of your rides with notes, exportable as a file
 • In English and German
@@ -56,11 +56,11 @@ Unter jedem Zug, was fürs Arbeiten zählt:
 • Pass: der Zug fährt über die Grenze oder endet kurz davor
 • Zuhause um: wann du zurück wärst, wenn du am Ziel umkehrst
 
-Verspätete Züge zeigen ihre Verspätung. Ein ausfallender Zug bleibt durchgestrichen in der Liste, damit du weißt, warum er fehlt. Lass dich vor dem Einsteigen über einen Zug informieren, und auf einer Fahrt erfährst du, wenn er zu spät ist, ausfällt oder vorzeitig endet.
+Verspätete Züge zeigen ihre Verspätung. Ein ausfallender Zug bleibt durchgestrichen in der Liste, damit du weißt, warum er fehlt. Wähl deinen nächsten Zug und sieh auf einer Linie, die sich füllt, wo er gerade ist; du erfährst es, wenn er zu spät ist, ausfällt oder vorzeitig endet, und auf einer Fahrt, wenn du umkehren willst, wo du aussteigen kannst und wie lange du wartest.
 
 Außerdem:
 • Orte mit einem Umstieg
-• Eine Karte aller Orte, die ein Zug erreicht, und deiner Fahrten, nach Netz eingefärbt
+• Eine Karte der Endbahnhöfe der Züge von deinem Bahnhof, und deiner Fahrten, nach Netz eingefärbt
 • Offline-Suche für Berlin-Brandenburg
 • Ein Fahrtenbuch mit Notizen, als Datei exportierbar
 • Auf Deutsch und Englisch

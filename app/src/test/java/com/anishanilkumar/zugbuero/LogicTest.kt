@@ -177,16 +177,83 @@ class LogicTest {
         assertNull(alertFor(re1, Live(false, false, false, emptyList()), 30, emptySet(), now = t0))
     }
 
-    @Test fun placesByOneTrainAreTheQuickestLongEnough() {
+    @Test fun whereTheTrainIs() {
+        val stops = live(depLate = 5, arrLate = 5).stops
+        val m = 60_000L
+        assertEquals(TrainAt.Kind.NotYet, whereNow(stops, t0 + 2 * m)!!.kind)            // due t0, 5 late
+        val between = whereNow(stops, t0 + 15 * m)!!                                       // left 5, at Erkner 25
+        assertEquals(TrainAt.Kind.Between, between.kind); assertEquals(0, between.from); assertEquals(1, between.to)
+        assertEquals(0.5f, between.share, 0.01f)
+        assertTrue(between.passed(0)); assertFalse(between.passed(1)); assertEquals(1, between.next)
+        assertEquals(TrainAt(TrainAt.Kind.At, 1), whereNow(stops, t0 + 25 * m))
+        assertEquals(TrainAt.Kind.Arrived, whereNow(stops, t0 + 80 * m)!!.kind)
+        // A stop it won't make is passed by: from Erkner straight on to Frankfurt.
+        val skip = live(0, 0).stops.mapIndexed { i, s -> if (i == 2) s.copy(cancelled = true) else s }
+        val on = whereNow(skip, t0 + 40 * m)!!
+        assertEquals(1, on.from); assertEquals(3, on.to)
+    }
+
+    @Test fun theTrainNotificationSaysWhereItIs() {
+        val c = ApplicationProvider.getApplicationContext<ZugApp>()
+        val l = live(depLate = 5, arrLate = 5)
+        val (title, text) = TrainAlerts.progress(c, re1, l, now = t0 - 60_000)!!
+        assertTrue(title, title.startsWith("RE1 to Frankfurt (Oder) · leaves Ostkreuz "))
+        assertTrue(title, title.endsWith("(+5)"))
+        assertTrue(text, text.startsWith("Platform 3 · Hasn't left Ostkreuz yet"))
+        val (_, riding) = TrainAlerts.progress(c, re1, l, now = t0 + 15 * 60_000)!!
+        assertTrue(riding, riding.startsWith("Next: Erkner ") && riding.contains("(+5) · Frankfurt (Oder) at "))
+        assertNull(TrainAlerts.progress(c, re1, l, now = t0 + 90 * 60_000))
+        assertEquals("Now between Ostkreuz and Erkner.", TrainAlerts.whereWords(c, l.stops, whereNow(l.stops, t0 + 15 * 60_000)!!))
+    }
+
+    @Test fun stopsAheadToGetOffAt() {
+        val l = live(0, 0).stops.map { it.copy(id = it.name) }
+        assertEquals(listOf("Erkner, Bahnhof", "Fürstenwalde (Spree), Bahnhof", "Frankfurt (Oder), Bahnhof"), stopsAhead(re1, l, now = t0).map { it.name })
+        assertEquals(listOf("Frankfurt (Oder), Bahnhof"), stopsAhead(re1, l, now = t0 + 40 * 60_000).map { it.name })
+    }
+
+    @Test fun offlineFindsAStationOnceUnderSeveralIds() {
+        val f = timetable()
+        val db = SQLiteDatabase.openDatabase(f.path, null, SQLiteDatabase.OPEN_READWRITE)
+        db.execSQL("INSERT INTO stations VALUES (5,'de:1:3:2:3','C, Bahnhof',53.0005,14.0005)")
+        db.execSQL("INSERT INTO trips VALUES (5,1,1,'C')")
+        db.execSQL("INSERT INTO times VALUES (5,1,1,${12 * 3600},${12 * 3600}),(5,2,5,${13 * 3600},${13 * 3600})")
+        db.close()
+        assertEquals(listOf("C, Bahnhof"), Offline(f).find("c bahnhof").map { it.name })
+    }
+
+    @Test fun theMapShowsWhereTrainsEndTheQuickestLongEnough() {
         val slow = re1.copy(trip = "T3", departure = t0 + 10 * 60_000, stops = re1.stops.map { it.copy(arrival = it.arrival!! + 30 * 60_000, departure = it.departure!! + 30 * 60_000) })
         val gone = re1.copy(trip = "T4", cancelled = true)
-        val r = reachable(listOf(re1, slow, gone), 30)
-        assertEquals(listOf("Fürstenwalde (Spree), Bahnhof", "Erkner, Bahnhof", "Frankfurt (Oder), Bahnhof"), r.map { it.name })
-        assertEquals(listOf(35, 40, 70), r.map { it.minutes })
-        assertEquals("T3", r[1].train.trip)      // only the slower train takes 30 min or more to Erkner
+        val short = re1.copy(trip = "T5", stops = re1.stops.take(3))                       // ends at Fürstenwalde
+        val shortened = re1.copy(trip = "T6", stops = re1.stops.take(2) + re1.stops.drop(2).map { it.copy(cancelled = true) })   // really ends at Erkner
+        val r = reachable(listOf(re1, slow, gone, short, shortened), 30)
+        // Only where they end: not Erkner as a stop on the way, but Erkner where the shortened train stops.
+        assertEquals(listOf("Fürstenwalde (Spree), Bahnhof", "Frankfurt (Oder), Bahnhof"), reachable(listOf(re1, slow, gone, short), 30).map { it.name })
+        assertEquals(listOf(35, 70), reachable(listOf(re1, slow, gone, short), 30).map { it.minutes })
+        assertEquals("T1", r.first { it.name.startsWith("Frankfurt") }.train.trip)     // the quicker of the two
+        assertEquals(listOf("Fürstenwalde (Spree), Bahnhof", "Frankfurt (Oder), Bahnhof"), reachable(listOf(short, re1, shortened), 30).map { it.name })
+        assertEquals(listOf("Erkner, Bahnhof"), reachable(listOf(shortened), 0).map { it.name })
         val geo = JSONObject(reachableGeoJson(r, MapColors("#0f0", "#ff0", "#f00", "#00f", "#fa0")))
-        assertEquals(3, geo.getJSONArray("features").length())
+        assertEquals(r.size, geo.getJSONArray("features").length())
         assertEquals("Fürstenwalde (Spree) · 35 min", geo.getJSONArray("features").getJSONObject(0).getJSONObject("properties").getString("label"))
+    }
+
+    @Test fun theMapShowsEachTrainsStopNearestHome() {
+        // Home near Fürstenwalde: the RE1 passes Erkner and Fürstenwalde, Fürstenwalde is nearer.
+        val home = 52.40 to 13.95      // 9 km from Fürstenwalde, 14 from Erkner, 35 from Ostkreuz
+        val r = reachable(listOf(re1), 30, home)
+        assertEquals(listOf("Frankfurt (Oder), Bahnhof" to false, "Fürstenwalde (Spree), Bahnhof" to true), r.map { it.name to it.nearHome })
+        assertEquals(35, r[1].minutes)
+        // A train that only reaches Erkner on the way: Erkner, still its nearest.
+        val viaErkner = re1.copy(trip = "T7", stops = re1.stops.take(2) + re1.stops.last())
+        assertEquals("Erkner, Bahnhof", reachable(listOf(viaErkner), 30, home).single { it.nearHome }.name)
+        // Not when it never comes near (20 km), nor when you board nearer home than it ever gets.
+        assertTrue(reachable(listOf(re1), 30, 54.0 to 10.0).none { it.nearHome })
+        assertTrue(reachable(listOf(re1), 30, 52.50 to 13.46).none { it.nearHome })
+        val geo = JSONObject(reachableGeoJson(r, MapColors("#0f0", "#ff0", "#f00", "#00f", "#fa0"), homeWord = "home"))
+        val p = geo.getJSONArray("features").getJSONObject(1).getJSONObject("properties")
+        assertEquals("Fürstenwalde (Spree) · 35 min · home", p.getString("label")); assertEquals("#fa0", p.getString("color"))
     }
 
     @Test fun aRidesTrackIsColouredBySignal() {
@@ -199,6 +266,44 @@ class LogicTest {
         assertEquals(listOf(3, 3, 2), lines.map { it.getJSONObject("geometry").getJSONArray("coordinates").length() })
         val end = f.getJSONObject(f.length() - 1).getJSONObject("properties")
         assertEquals("Frankfurt (Oder)", end.getString("label")); assertEquals("r-$t0", end.getString("id"))
+    }
+
+    @Test fun aPolylineDecodesAndIsCutToTheRide() {
+        // Google's own example, at precision 5.
+        val p = decodePolyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@", 5)
+        assertEquals(listOf(38.5 to -120.2, 40.7 to -120.95, 43.252 to -126.453), p)
+        val line = (0..100).map { 52.0 + it * 0.001 to 13.0 }            // 11 km north, a point every 111 m
+        val part = cut(line, 52.0101 to 13.0, 52.0502 to 13.0)
+        assertEquals(52.010, part.first().first, 1e-9); assertEquals(52.050, part.last().first, 1e-9)
+        assertTrue(part.zipWithNext().all { (a, b) -> km(a.first, a.second, b.first, b.second) >= 0.05 })
+        // Got on at the far end: still from where you got on.
+        assertEquals(52.050, cut(line, 52.05 to 13.0, 52.01 to 13.0).first().first, 1e-9)
+    }
+
+    @Test fun aRideIsColouredAlongTheRailsByTheNearestReading() {
+        val shape = (0..40).map { 52.0 + it * 0.0025 to 13.0 }           // 11 km
+        fun at(i: Int, level: Int, offKm: Double = 0.3) = Signal(t0 + i * 60_000L, 52.0 + i * 0.0025, 13.0 + offKm / 68, level, "")
+        // Readings off to the side (a network guess), none for the last stretch.
+        val track = (0..20).map { at(it, if (it in 8..12) 0 else 3) }
+        val kinds = kindsAlong(shape, track)
+        assertEquals(2, kinds[0]); assertEquals(0, kinds[10]); assertEquals(-1, kinds[40])
+        val geo = JSONObject(ridesGeoJson(listOf(ride(track = track).copy(shape = shape)), MapColors("good", "weak", "dead", "dot", "end", unknown = "none")))
+        val f = geo.getJSONArray("features")
+        val colors = (0 until f.length()).map { f.getJSONObject(it) }.filter { it.getJSONObject("geometry").getString("type") == "LineString" }
+            .map { it.getJSONObject("properties").getString("color") }
+        assertEquals(listOf("good", "dead", "good", "none"), colors)
+        // The shape is kept with the ride.
+        val again = Ride.parse(ride().copy(shape = shape).toJson())
+        assertEquals(shape, again.shape)
+    }
+
+    @Test fun aTrackWithoutItsRouteLosesItsJumps() {
+        fun at(s: Int, lat: Double) = Signal(t0 + s * 5_000L, lat, 13.0, 3, "")
+        // Every 5 s about 150 m north (108 km/h), and one guess 2 km off.
+        val track = (0..10).map { at(it, 52.0 + it * 0.00135) }.toMutableList().also { it[5] = it[5].copy(lat = 52.025) }
+        val clean = cleanTrack(track)
+        assertEquals(10, clean.size)
+        assertTrue(clean.zipWithNext().all { (a, b) -> b.lat >= a.lat })
     }
 
     /** A tiny timetable in re_server/offline.py's schema: an RE that starts at A, an S-Bahn loop, a short RB. */

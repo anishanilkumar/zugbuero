@@ -39,5 +39,10 @@
             android:name=".data.Recorder"
             android:exported="false"
             android:foregroundServiceType="location" />
+
+        <!-- The train notification's button (stop watching, end the ride). -->
+        <receiver
+            android:name=".data.TrainNoteAction"
+            android:exported="false" />
     </application>
 </manifest>

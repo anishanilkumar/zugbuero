@@ -57,7 +57,10 @@ class Offline(val file: File) {
                 words.map { "%$it%" }.toTypedArray(),
             ).use { c ->
                 buildList { while (c.moveToNext()) add(Station(ONLINE_PREFIX + c.getString(0), c.getString(1), c.getDouble(2), c.getDouble(3))) }
-            }.sortedBy { it.name.length }.take(count)
+            }.sortedBy { it.name.length }
+                // One station once, though an older timetable may have it under several ids.
+                .fold(mutableListOf<Station>()) { out, s -> out.apply { if (none { it.name == s.name && km(it.lat, it.lon, s.lat, s.lon) <= 0.5 }) add(s) } }
+                .take(count)
         }
     }
 

@@ -4,12 +4,15 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.anishanilkumar.zugbuero.core.Nav
 import com.anishanilkumar.zugbuero.data.Crowding
 import com.anishanilkumar.zugbuero.data.Departure
 import com.anishanilkumar.zugbuero.data.Home
+import com.anishanilkumar.zugbuero.data.LiveStop
+import com.anishanilkumar.zugbuero.data.waysBack
 import com.anishanilkumar.zugbuero.data.Search
 import com.anishanilkumar.zugbuero.data.Signal
 import com.anishanilkumar.zugbuero.data.Station
@@ -116,6 +119,37 @@ class AppTest {
         assertEquals("S2", Search.line(JSONObject().put("displayName", "S2")))
     }
 
+    @Test fun aStationFoundByNameWithoutItsPlatform() {
+        assertEquals("Wismar", Search.stationName("Wismar Gl. 3"))
+        assertEquals("Berlin Südkreuz", Search.stationName("Berlin Südkreuz Gleis 5a"))
+        assertEquals("Gleisdreieck", Search.stationName("Gleisdreieck"))
+    }
+
+    @Test fun waysBackLeaveSoonestAndNotOnTheSameTrain() = runBlocking {
+        fun leg(trip: String?, line: String, from: String, to: String, dep: String, arr: String) = JSONObject()
+            .put("mode", if (trip == null) "WALK" else "REGIONAL_RAIL").put("routeShortName", line).put("tripId", trip ?: JSONObject.NULL)
+            .put("startTime", dep).put("endTime", arr)
+            .put("from", JSONObject().put("name", from).put("lat", 53.6).put("lon", 11.4).put("stopId", from))
+            .put("to", JSONObject().put("name", to).put("lat", 52.47).put("lon", 13.36).put("stopId", to))
+        fun it(vararg legs: JSONObject) = JSONObject().put("startTime", legs.first().getString("startTime")).put("endTime", legs.last().getString("endTime"))
+            .put("transfers", legs.size - 1).put("legs", JSONArray(legs.toList()))
+        val fake = Fake { _, q ->
+            val its = if (q["fromPlace"] == "schwerin") listOf(
+                it(leg("RIDE", "RE8", "schwerin", "wismar", "2026-11-29T13:00:00Z", "2026-11-29T13:30:00Z")),     // riding on: not back
+                it(leg("B1", "RE8", "schwerin", "home", "2026-11-29T13:20:00Z", "2026-11-29T15:30:00Z")),
+                it(leg("B2", "RE1", "schwerin", "home", "2026-11-29T13:40:00Z", "2026-11-29T15:10:00Z")))
+            else emptyList()
+            JSONObject().put("itineraries", JSONArray(its)).toString()
+        }
+        val at = java.time.Instant.parse("2026-11-29T12:55:00Z").toEpochMilli()
+        val stop = LiveStop("schwerin", "Schwerin Hbf", 53.6, 11.4, at, at, at + 60_000, at + 60_000, false)
+        val ways = Search(Transitous(fake)).waysBack("RIDE", listOf(stop, stop.copy(id = "nowhere")), "home")
+        val w = ways.single()
+        assertEquals("B1", w.first.trains.first().trip); assertEquals(25, w.wait)
+        assertEquals("B2", w.soonest.trains.first().trip)
+        assertEquals("2026-11-29T12:58:00Z", fake.asked.first { it.second["fromPlace"] == "schwerin" }.second["time"])   // 3 min to change
+    }
+
     // --- everything on the phone ---
 
     private fun store(): Store {
@@ -128,6 +162,47 @@ class AppTest {
     private val t0 = 1_795_000_000_000L
     private val re1 = Departure("T1", "RE1", "ODEG", "REGIONAL_RAIL", "Frankfurt (Oder)", "Brandenburg Hbf", false, t0, t0, "3", true, t0 + 70 * 60_000,
         listOf(Stop(null, "S Ostkreuz Bhf (Berlin)", 52.5029, 13.4686, t0, t0), Stop(null, "Frankfurt (Oder), Bahnhof", 52.3367, 14.5470, t0 + 70 * 60_000, null)))
+
+    @Test fun oneNextTrainAtATimeAndOnlyYourTrainsWatched() {
+        val s = store()
+        val soon = System.currentTimeMillis() + 3_600_000
+        fun train(trip: String) = re1.copy(trip = trip, departure = soon, scheduledDeparture = soon, arrival = soon + 3_600_000)
+        s.watch(train("A")); s.watch(train("B"))
+        assertEquals(setOf("B"), s.watches.value.keys)                 // B replaced A
+        val r = s.start(train("C"), null, null)
+        assertEquals(setOf("C"), s.watches.value.keys)                 // on C now: B let go
+        s.watch(train("D"))
+        assertEquals(setOf("C", "D"), s.watches.value.keys)            // the ride's train, and the one to change to
+        assertEquals("C", s.mainTrip()); assertEquals("D", s.nextTrain!!.train.trip)
+        s.end(r.id)
+        assertEquals(setOf("D"), s.watches.value.keys)
+        assertEquals("D", s.mainTrip())
+    }
+
+    @Test fun aRideYouTookIsAddedFinishedToWhereYouGotOff() {
+        val s = store()
+        val m = 60_000L
+        val three = re1.copy(stops = listOf(re1.stops[0], Stop("e", "Erkner, Bahnhof", 52.42, 13.75, t0 + 20 * m, t0 + 21 * m), re1.stops[1]))
+        val r = s.addPast(three, 1, Crowding.High, false, " busy ")
+        assertFalse(r.running)
+        assertEquals(t0, r.startedAt); assertEquals(t0 + 20 * m, r.endedAt)
+        assertEquals("Erkner, Bahnhof", r.train.end.name); assertEquals(2, r.train.stops.size)
+        assertEquals(Crowding.High, r.crowding); assertEquals(false, r.plugs); assertEquals("busy", r.note)
+        assertTrue(s.watches.value.isEmpty())
+        assertEquals(listOf(r.id), s.rides.value.map { it.id })
+    }
+
+    @Test fun aPastTrainIsLoggedFromItsPage() {
+        val s = store()
+        val nav = Nav<Place>(Place.Find).apply { go(Place.Log); go(Place.Trip(re1, past = true)) }
+        compose.setContent { ZugTheme(offline = false) { Screens(s, nav) } }
+        compose.onNodeWithText("Log this ride", ignoreCase = true).performScrollTo()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/log_past.png")
+        compose.onNodeWithText("SAVE RIDE").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(1, s.rides.value.size)
+        assertTrue(nav.top is Place.Ride)
+    }
 
     @Test fun ridesExportAndImportTheNewerEditWinning() {
         val a = store()
@@ -189,12 +264,29 @@ class AppTest {
         compose.onNodeWithText("RE1 → Frankfurt (Oder)").assertExists()
         compose.onNodeWithText("Take the passport", substring = true).assertExists()
         compose.onNodeWithText("logs the train and your answers", substring = true).assertExists()
+        compose.onNodeWithText("This is my next train", ignoreCase = true).assertExists()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/trip.png")
         nav.go(Place.Settings)
         compose.waitForIdle()
         compose.onNodeWithText("Record signal on rides").assertExists()
         compose.onNodeWithText("EXPORT").assertExists()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings.png")
+    }
+
+    @Test fun aRideItsStopsAndTheWayBack() {
+        val s = store()
+        val now = System.currentTimeMillis()
+        val m = 60_000L
+        fun at(name: String, lat: Double, lon: Double, min: Int) = Stop(name, name, lat, lon, now + min * m, now + min * m + m)
+        val re8 = Departure("T8", "RE8", "DB Regio AG", "REGIONAL_RAIL", "Wismar", "BER", false, now - 40 * m, now - 40 * m, "5", true, now + 150 * m,
+            listOf(at("Berlin Südkreuz", 52.475, 13.365, -40), at("Berlin Hbf", 52.525, 13.369, -30), at("Nauen", 52.607, 12.881, -5),
+                at("Wittenberge", 53.0, 11.75, 35), at("Ludwigslust", 53.335, 11.494, 60), at("Schwerin Hbf", 53.635, 11.407, 95), at("Wismar", 53.9, 11.46, 150)))
+        val r = s.start(re8, null, null)
+        val nav = Nav<Place>(Place.Find).apply { go(Place.Ride(r.id)) }
+        compose.setContent { ZugTheme(offline = false) { Screens(s, nav) } }
+        compose.onNodeWithText("RE8 → Wismar").assertExists()
+        compose.onNodeWithText("Wittenberge").assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/ride.png")
     }
 
     @Config(qualifiers = "de-w360dp-h780dp-xxhdpi")

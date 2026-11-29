@@ -25,6 +25,9 @@ import kotlin.math.roundToInt
  * parsers, so the offline timetable, a saved board and a search look the same.
  */
 class Search(private val t: Transitous) {
+    /** Journey searches left today on this phone (Transitous's share, rationed). */
+    val heavyLeft: Int get() = t.heavyLeft
+
 
     // --- stations ---------------------------------------------------------------------
 
@@ -61,7 +64,7 @@ class Search(private val t: Transitous) {
         for (h in objects(hits)) {
             if (modes(h).none { it == "REGIONAL_RAIL" || it == "SUBURBAN" }) continue
             if (out.any { km(h.getDouble("lat"), h.getDouble("lon"), it.lat, it.lon) <= 0.4 }) continue
-            out += Station(stationId(h.getString("id")), h.getString("name"), h.getDouble("lat"), h.getDouble("lon"))
+            out += Station(stationId(h.getString("id")), stationName(h.getString("name")), h.getDouble("lat"), h.getDouble("lon"))
             if (out.size >= count) break
         }
         return out
@@ -209,6 +212,12 @@ class Search(private val t: Transitous) {
     suspend fun homeBy(from: String, home: Home, at: Long): Journey? =
         plan(from, home.place, at, regionalOnly = false, maxTransfers = null).minByOrNull { it.arrival }
 
+    /** A train's route along the rails, as Transitous has it: an encoded polyline and its precision. */
+    suspend fun legGeometry(trip: String): Pair<String, Int>? {
+        val g = t.obj("/api/v6/trip", mapOf("tripId" to trip), ttlSec = 60).optJSONArray("legs")?.optJSONObject(0)?.optJSONObject("legGeometry") ?: return null
+        return g.optString("points").takeIf { it.isNotEmpty() }?.let { it to g.optInt("precision", 6) }
+    }
+
     /** One train as it runs now: every stop with its live and planned times, and what's cancelled. */
     suspend fun live(trip: String): Live {
         val data = t.obj("/api/v6/trip", mapOf("tripId" to trip), ttlSec = 60)
@@ -246,6 +255,10 @@ class Search(private val t: Transitous) {
             n = n.replace(Regex("\\b(s\\+u|s|u|bhf|bahnhof|hbf|hauptbahnhof)\\b"), " ")
             return n.replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim().split(Regex("\\s+")).joinToString(" ")
         }
+
+        /** A station's name without its platform, which a stop found by name can carry ("Wismar Gl. 3" to "Wismar"). */
+        fun stationName(name: String): String =
+            name.replace(Regex("\\s*,?\\s+(Gl\\.|Gleis|Bstg\\.?|Bahnsteig|Steig)\\s*\\S+$", RegexOption.IGNORE_CASE), "").ifBlank { name }
 
         /** A platform's id to its station's ("…:900120003:1:50" to "…:900120003"), so the board has every platform. */
         fun stationId(stopId: String): String = Regex("^(de-(?:DELFI|VBB)_de:\\d+:\\d+).*$").replace(stopId, "$1")

@@ -197,6 +197,8 @@ data class Ride(
     val track: List<Signal> = emptyList(),
     val deleted: Boolean = false,
     val tracked: Boolean = false,
+    /** The route along the rails, from where you got on to where you got off (Shape.kt); empty when not known. */
+    val shape: List<Pair<Double, Double>> = emptyList(),
 ) {
     val running get() = endedAt == null && !deleted
     val line get() = train.line
@@ -206,6 +208,7 @@ data class Ride(
         .put("started_at", startedAt).put("ended_at", endedAt ?: JSONObject.NULL)
         .put("crowding", crowding?.key ?: JSONObject.NULL).put("plugs", plugs ?: JSONObject.NULL)
         .put("note", note).put("track", JSONArray(track.map { it.toJson() })).put("deleted", deleted).put("tracked", tracked)
+        .put("shape", JSONArray(shape.map { JSONArray().put(it.first).put(it.second) }))
 
     companion object {
         fun parse(o: JSONObject): Ride {
@@ -221,6 +224,7 @@ data class Ride(
                 track = (0 until track.length()).map { Signal.parse(track.getJSONArray(it)) },
                 deleted = o.optBoolean("deleted"),
                 tracked = o.optBoolean("tracked", track.length() > 0),
+                shape = o.optJSONArray("shape")?.let { a -> (0 until a.length()).map { a.getJSONArray(it).let { p -> p.getDouble(0) to p.getDouble(1) } } } ?: emptyList(),
             )
         }
     }

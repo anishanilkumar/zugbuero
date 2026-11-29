@@ -20,7 +20,9 @@ from __future__ import annotations
 import csv
 import datetime as dt
 import io
+import math
 import os
+import re
 import sqlite3
 import sys
 import tempfile
@@ -53,6 +55,12 @@ CREATE INDEX exceptions_date ON exceptions (date);
 def rows(z: zipfile.ZipFile, name: str):
     with z.open(name) as f:
         yield from csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig"))
+
+
+def km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    dy = (lat2 - lat1) * 111.2
+    dx = (lon2 - lon1) * 111.2 * math.cos(math.radians((lat1 + lat2) / 2))
+    return math.hypot(dx, dy)
 
 
 def seconds(hms: str) -> int:
@@ -91,6 +99,43 @@ def build(out: str, gtfs: str) -> dict:
         parent[r["stop_id"]] = r["parent_station"] or r["stop_id"]
         if not r["parent_station"]:
             places[r["stop_id"]] = (r["stop_name"], float(r["stop_lat"]), float(r["stop_lon"]))
+
+    # Some stops come without their station: a platform of Germany's feed ("de:13074:1011:2:3"), or
+    # a number of another feed's, at the same place under the same name. Each is put with its station,
+    # so a station is found (and searched) once, with all its trains.
+    # A station: Germany's "de:<area>:<n>", else, where the feed has only its platforms, the
+    # first of them (a real id, so the same station is asked for online).
+    groups: dict[str, list[str]] = {}
+    for sid in places:
+        m = re.match(r"^(de:\d+:\d+)(?::|$)", sid)
+        if m:
+            groups.setdefault(m.group(1), []).append(sid)
+    grouped = {sid for ids in groups.values() for sid in ids}
+    alias: dict[str, str] = {}
+    by_name: dict[str, list[str]] = {}
+    for key, ids in groups.items():
+        head = key if key in places else min(ids)
+        for sid in ids:
+            if sid != head:
+                alias[sid] = head
+        by_name.setdefault(places[head][0], []).append(head)
+    # One name, one place: two station ids there ("de:13004:9005" and "de:13004:9005_G") are one station.
+    for name, heads in by_name.items():
+        heads.sort(key=lambda h: (len(h), h))
+        for h in heads[1:]:
+            to = next((o for o in heads if o != h and o not in alias and km(*places[h][1:], *places[o][1:]) <= 0.5), None)
+            if to and heads.index(to) < heads.index(h):
+                alias[h] = to
+                for k, v in alias.items():
+                    if v == h:
+                        alias[k] = to
+    for sid, (name, lat, lon) in places.items():
+        if sid in alias or sid in grouped:
+            continue
+        near = [o for o in by_name.get(name, []) if km(lat, lon, places[o][1], places[o][2]) <= 0.5]
+        if near:
+            alias[sid] = near[0]
+    parent = {stop: alias.get(st, st) for stop, st in parent.items()}
 
     tmp = out + ".part"
     if os.path.exists(tmp):

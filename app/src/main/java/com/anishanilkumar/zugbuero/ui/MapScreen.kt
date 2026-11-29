@@ -82,9 +82,17 @@ fun MapScreen(store: Store, place: Place.Map, nav: Nav<Place>) {
     val board = place.board
     var showRides by rememberSaveable { mutableStateOf(board == null) }
     var picked by remember { mutableStateOf<String?>(null) }
-    val colors = MapColors(good = hex(p.go), weak = hex(p.gold), dead = hex(p.alert), dot = hex(p.arc), end = hex(p.gold), from = hex(p.ink))
-    val places = remember(board, minMinutes) { board?.let { reachable(it.departures, minMinutes) } ?: emptyList() }
+    val colors = MapColors(good = hex(p.go), weak = hex(p.gold), dead = hex(p.alert), dot = hex(p.arc), end = hex(p.gold), from = hex(p.ink), unknown = hex(p.slate))
+    val home by store.home.collectAsState()
+    val places = remember(board, minMinutes, home) { board?.let { reachable(it.departures, minMinutes, home?.let { h -> h.lat to h.lon }) } ?: emptyList() }
     val ridden = rides.filter { !it.running || it.track.size >= 2 }
+    // Rides of the last two days without their route yet (begun without signal): asked for now,
+    // while Transitous still knows the train. Older ones are drawn from their fixes.
+    LaunchedEffect(online) {
+        if (!online) return@LaunchedEffect
+        val since = System.currentTimeMillis() - 2 * 86_400_000L
+        for (r in store.rides.value) if (r.shape.isEmpty() && r.startedAt > since) store.fetchShape(r.id)
+    }
 
     Column(Modifier.fillMaxSize().background(p.ground).statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.padding(horizontal = Dim.gap), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -98,7 +106,7 @@ fun MapScreen(store: Store, place: Place.Map, nav: Nav<Place>) {
             Box(Modifier.padding(Dim.gap)) { Empty(stringResource(R.string.map_needs_signal), stringResource(R.string.map_needs_signal_text)) }
             return@Column
         }
-        val geo = if (showRides) ridesGeoJson(ridden, colors) else reachableGeoJson(places, colors, board?.station)
+        val geo = if (showRides) ridesGeoJson(ridden, colors) else reachableGeoJson(places, colors, board?.station, stringResource(R.string.map_home_word))
         val focus = if (showRides) ridesBounds(ridden) else reachableBounds(places, board?.station)
         Box(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
             TrainMap(geo, focus, p.ink, p.ground, onTap = { picked = it?.takeIf { id -> id != "from" } })
@@ -114,9 +122,10 @@ fun MapScreen(store: Store, place: Place.Map, nav: Nav<Place>) {
                     }
                 }
                 places.isEmpty() -> Help(stringResource(R.string.map_no_places, duration(minMinutes)))
-                id == null -> Help(stringResource(R.string.map_places_help, places.size, duration(minMinutes)))
+                id == null -> Help(stringResource(if (places.any { it.nearHome }) R.string.map_places_help_home else R.string.map_places_help, places.size, duration(minMinutes)))
                 else -> places.getOrNull(id.toIntOrNull() ?: -1)?.let { r ->
-                    PickedRow("${shortName(r.name)} · ${duration(r.minutes)}", stringResource(R.string.map_quickest, r.train.line, hm(r.train.departure))) {
+                    PickedRow("${shortName(r.name)} · ${duration(r.minutes)}" + if (r.nearHome) " · " + stringResource(R.string.map_nearest_home) else "",
+                        stringResource(R.string.map_quickest, r.train.line, hm(r.train.departure))) {
                         nav.go(Place.Trip(r.train))
                     }
                 }

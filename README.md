@@ -12,10 +12,30 @@ working on board.
 - **Passport**: the train leaves Germany, or ends within a short hop of a border.
 - **Home by**: when you'd be home if you turned back at the end.
 - **Delays and cancellations**: late trains show it, cancelled ones stay in the
-  list struck through, and on a ride (or a train you asked about) you're told
-  when it's late past your threshold, cancelled or ending early.
+  list struck through, and you're told when your train is late past your
+  threshold, cancelled or ending early (with where it is now). Your train is the
+  one you're on, and the one you chose as your next train: one at a time, so
+  choosing another replaces it, and starting a ride lets the others go.
+- **Where it is**: a train's stops on a line that fills as it goes by, with live
+  times (the DB app's way), asked again every minute while it's on screen. Your
+  next train sits at the top of the board, and while you wait for it or ride, a
+  quiet notification says when it leaves or the next stop and when you're there.
+- **Go back**: on a ride, when you ask, where you could get off to turn back: the
+  next stops, each with the train back, the wait and when you'd be home (or back
+  where you got on), by shortest wait or home soonest. One journey search per stop.
 - **One change**: bigger places one change away come second.
-- **The map**: everywhere one train reaches, and your rides coloured by signal.
+- **The map**: where the trains from your station end, each one's stop nearest your
+  home (in gold, within 20 km), and your rides coloured by signal: drawn along the
+  rails (the route Transitous has for the train, kept with the ride), each stretch
+  by the reading nearest it. The phone's own fixes zig-zag on a train (the network's
+  guesses are hundreds of metres off), so they're only used for the colour; a ride
+  without its route is drawn from them, cleaned of the jumps.
+- **Earlier trains**: the board goes back up to three hours, so a ride can be
+  started on a train you got on without searching.
+- **Rides you took**: from the log, find the train (where you got on, the day, about
+  when, up to a week back) and log it: where you got off, the answers, a note. Any
+  train that has arrived can be logged from its page too. Saved as the timetable had
+  it, without a signal track.
 - **Offline**: Berlin-Brandenburg's timetable on the phone (VBB, CC BY 4.0).
 
 A ride is logged from the phone: two questions as it starts (crowding, a plug
@@ -49,12 +69,14 @@ Privacy policy: https://anishanilkumar.com/zugbuero/privacy/
 | | |
 |---|---|
 | Trains and journeys | Transitous (MOTIS), asked from the phone (`data/Search.kt`, `data/Transitous.kt`). Its [rules](https://transitous.org/api/): open source, a User-Agent with a contact, answers cached, the big searches (plan, one-to-all) rationed per phone per day, and its [sources](https://transitous.org/sources/) linked from every screen with results |
+| Your train | `data/TrainWatch.kt`: the notices and the train notification, checked every 4 min in the background (2 min by the ride recorder); `data/Where.kt`: where a train is, and the ways back |
 | Offline timetable | `tools/offline.py` builds Berlin-Brandenburg's trains from [VBB's GTFS](https://www.vbb.de/vbbgtfs) into an SQLite file; `.github/workflows/timetable.yml` does it every Saturday and publishes it as the release `timetable` |
 | Borders | `assets/borders.json`, from Natural Earth (public domain) |
 | Map | MapLibre with OpenFreeMap's tiles (OpenStreetMap data, © OpenMapTiles); online only |
 | Words | `tools/strings.py` holds every string in English and German side by side and writes `res/values{,-de}/strings.xml` |
 
-It began as RE, a section of a private household app; the server half of RE
+It began as RE, a section of a private household app (removed there once
+Zugbüro replaced it); the server half of RE
 is [anishanilkumar/re](https://github.com/anishanilkumar/re), whose search
 logic `Search.kt` follows.
 
