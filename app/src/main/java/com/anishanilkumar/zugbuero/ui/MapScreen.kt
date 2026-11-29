@@ -88,7 +88,7 @@ fun MapScreen(store: Store, place: Place.Map, nav: Nav<Place>) {
 
     Column(Modifier.fillMaxSize().background(p.ground).statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.padding(horizontal = Dim.gap), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BackLink(stringResource(if (board != null) R.string.trains else R.string.log), { nav.back() })
+            BackLink(stringResource(if (nav.stack.getOrNull(nav.stack.size - 2) == Place.Log) R.string.log else R.string.trains), { nav.back() })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (board != null) Chip(stringResource(R.string.map_from, shortName(board.station.name)), !showRides, { showRides = false; picked = null })
                 Chip(stringResource(R.string.map_my_rides, ridden.size), showRides, { showRides = true; picked = null })

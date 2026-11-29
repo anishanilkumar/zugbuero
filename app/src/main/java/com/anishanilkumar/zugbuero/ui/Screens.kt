@@ -300,7 +300,8 @@ private fun FindScreen(store: Store, nav: Nav<Place>) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.app_name), style = Type.major, color = p.ink)
             Grow()
-            LinkBtn(stringResource(R.string.map), { nav.go(Place.Map(board?.let { it.copy(departures = it.departures + more) })) })
+            // The board on screen, else the last one saved for this station (while it reloads).
+            LinkBtn(stringResource(R.string.map), { nav.go(Place.Map((board ?: station?.let { store.board(it.id) })?.let { it.copy(departures = it.departures + more) })) })
             Spacer(Modifier.width(16.dp))
             LinkBtn(stringResource(R.string.log), { nav.go(Place.Log) })
             Spacer(Modifier.width(16.dp))

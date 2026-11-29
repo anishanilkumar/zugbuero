@@ -205,8 +205,10 @@ const val PASSPORT_KM = 12.0
 /** Why to take the passport: the train itself leaves Germany, or it ends near a border. */
 data class Passport(val country: String, val crosses: Boolean, val km: Double)
 
-fun passport(stops: List<Stop>, borders: Borders?): Passport? {
+fun passport(all: List<Stop>, borders: Borders?): Passport? {
     borders ?: return null
+    // Only where the train really goes: a stop it no longer calls at (it ends early) doesn't count.
+    val stops = all.filter { !it.cancelled }
     val abroad = stops.firstOrNull { !borders.inGermany(it.lat, it.lon) }
     if (abroad != null) {
         val (country, _) = borders.nearest(abroad.lat, abroad.lon) ?: return Passport("abroad", true, 0.0)
