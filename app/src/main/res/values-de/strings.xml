@@ -5,7 +5,7 @@
     <string name="welcome_lead">Lange Regionalzugfahrten zum Arbeiten, ab dem Bahnhof in deiner Nähe, mit deinem Deutschlandticket.</string>
     <string name="privacy_title">Was auf deinem Handy bleibt</string>
     <string name="privacy_stays">Alles, was du hier speicherst, bleibt auf diesem Handy: deine Fahrten, Notizen, Antworten, Signalverläufe, dein Zuhause und deine angehefteten Bahnhöfe. Es gibt kein Konto, und nichts wird an uns geschickt.</string>
-    <string name="privacy_sent">Um Züge zu finden, fragt die App Transitous, einen von Freiwilligen betriebenen Reiseplaner: nach einem Bahnhof, einer Uhrzeit und für \"Zuhause um\" nach dem Bahnhof, der deinem Zuhause am nächsten ist. Die Kartenkacheln kommen von OpenFreeMap. Keiner von beiden erfährt etwas über dich.</string>
+    <string name="privacy_sent">Um Züge zu finden, fragt die App Transitous, einen von Freiwilligen betriebenen Reiseplaner: nach einem Bahnhof, einer Uhrzeit und für „Zuhause um“ nach dem Bahnhof, der deinem Zuhause am nächsten ist. Die Kartenkacheln kommen von OpenFreeMap. Keiner von beiden erfährt etwas über dich.</string>
     <string name="privacy_location">Dein Standort wird nur genutzt, wenn du es einschaltest: um die nächsten Bahnhöfe zu finden oder das Signal auf einer Fahrt aufzuzeichnen. Beides ist zu Beginn aus.</string>
     <string name="privacy_policy">Datenschutzerklärung</string>
     <string name="welcome_go">Zug finden</string>
@@ -155,7 +155,7 @@
     <string name="crowd_high">Hoch</string>
     <string name="crowd_full">Sehr hoch</string>
     <string name="home">Zuhause</string>
-    <string name="home_none_set">Wohin \"Zuhause um\" rechnet. Nicht gesetzt.</string>
+    <string name="home_none_set">Wohin „Zuhause um“ rechnet. Nicht gesetzt.</string>
     <string name="home_searched_as">Gesucht als der nächste Bahnhof: %1$s</string>
     <string name="clear">Entfernen</string>
     <string name="long_rides">Lange Fahrten</string>

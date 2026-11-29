@@ -1,0 +1,79 @@
+# Store listing
+
+Paste into Play Console → Grow → Store presence → Main store listing. English is
+the default language; add German as a translation.
+
+## English
+
+**App name** (30): Zugbüro: work on the train
+
+**Short description** (80): Long regional train rides to work on, with plugs, signal and delays at a glance.
+
+**Full description** (4000):
+
+Zugbüro is for people who work on the train. Open it at a station and it lists the regional trains leaving (RE, RB and S-Bahn, all on the Deutschlandticket), where each goes, and how long you'd have to work on board.
+
+Under each train, what matters for working:
+• Starts here: the train begins at your station, so it's empty when it opens
+• Plugs: from your own rides, else what the operator publishes
+• Crowding and dead spots: from your own rides
+• Passport: the train crosses a border, or ends a short hop from one
+• Home by: when you'd be back if you turned around at the end
+
+Late trains show their delay. A cancelled train stays in the list, struck through, so you know why it's missing. Ask to be told about a train before you board, and on a ride you're told when it's late, cancelled or ending early.
+
+Also:
+• Places one change away
+• A map of everywhere one train takes you, and of your rides coloured by signal
+• Offline search for Berlin-Brandenburg
+• A log of your rides with notes, exportable as a file
+• In English and German
+
+Private by design. Everything you keep stays on your phone: no account, no tracking, no ads. To find trains the app asks Transitous, an open journey planner run by volunteers. Your location is used only if you turn it on.
+
+Free and open source (GPLv3): https://github.com/anishanilkumar/zugbuero
+
+Journey data: Transitous and its open data sources. Map: OpenFreeMap, © OpenStreetMap contributors. Offline timetable: VBB, CC BY 4.0. Zugbüro is not affiliated with Deutsche Bahn or any operator.
+
+**Category**: Travel & Local. **Tags**: Public transport, Trains.
+**Contact email**: your contact email. **Website**: https://anishanilkumar.com/zugbuero/
+**Privacy policy**: https://anishanilkumar.com/zugbuero/privacy/
+
+## Deutsch
+
+**App-Name** (30): Zugbüro: Arbeiten im Zug
+
+**Kurzbeschreibung** (80): Lange Regionalzugfahrten zum Arbeiten, mit Steckdosen, Netz und Verspätungen.
+
+**Ausführliche Beschreibung**:
+
+Zugbüro ist für alle, die im Zug arbeiten. Öffne die App an einem Bahnhof, und sie zeigt die abfahrenden Regionalzüge (RE, RB und S-Bahn, alle mit dem Deutschlandticket), wohin sie fahren und wie lange du an Bord arbeiten könntest.
+
+Unter jedem Zug, was fürs Arbeiten zählt:
+• Beginnt hier: der Zug startet an deinem Bahnhof und ist beim Einsteigen leer
+• Steckdosen: aus deinen eigenen Fahrten, sonst laut Betreiber
+• Auslastung und Funklöcher: aus deinen eigenen Fahrten
+• Pass: der Zug fährt über die Grenze oder endet kurz davor
+• Zuhause um: wann du zurück wärst, wenn du am Ziel umkehrst
+
+Verspätete Züge zeigen ihre Verspätung. Ein ausfallender Zug bleibt durchgestrichen in der Liste, damit du weißt, warum er fehlt. Lass dich vor dem Einsteigen über einen Zug informieren, und auf einer Fahrt erfährst du, wenn er zu spät ist, ausfällt oder vorzeitig endet.
+
+Außerdem:
+• Orte mit einem Umstieg
+• Eine Karte aller Orte, die ein Zug erreicht, und deiner Fahrten, nach Netz eingefärbt
+• Offline-Suche für Berlin-Brandenburg
+• Ein Fahrtenbuch mit Notizen, als Datei exportierbar
+• Auf Deutsch und Englisch
+
+Privat von Anfang an. Alles, was du speicherst, bleibt auf deinem Handy: kein Konto, kein Tracking, keine Werbung. Um Züge zu finden, fragt die App Transitous, einen offenen, von Freiwilligen betriebenen Reiseplaner. Dein Standort wird nur genutzt, wenn du es einschaltest.
+
+Frei und quelloffen (GPLv3): https://github.com/anishanilkumar/zugbuero
+
+Verbindungsdaten: Transitous und seine offenen Datenquellen. Karte: OpenFreeMap, © OpenStreetMap-Mitwirkende. Offline-Fahrplan: VBB, CC BY 4.0. Zugbüro gehört nicht zur Deutschen Bahn oder einem Verkehrsunternehmen.
+
+## Graphics still needed
+
+- Feature graphic 1024 × 500
+- At least 2 phone screenshots per language (from a real ride; the test pictures
+  in app/build/outputs/roborazzi show the layout)
+- The icon 512 × 512 (from `ic_launcher_fg.xml` on the ground colour)

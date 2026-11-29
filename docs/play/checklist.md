@@ -1,0 +1,30 @@
+# Release checklist
+
+Done in the repo:
+- [x] GPLv3, source public, no tracking or ads libraries
+- [x] English and German (`tools/strings.py`)
+- [x] Privacy note on first start and in Settings; privacy policy page written
+- [x] Credits in the app (Transitous, OpenStreetMap, OpenFreeMap, VBB, Natural Earth, libraries)
+- [x] targetSdk 36, minSdk 29
+
+Your steps:
+- [ ] Send the Transitous email (`transitous-email.md`) and wait for an answer
+- [ ] Check the name: Play search for "Zugbüro", and the DPMA register (https://register.dpma.de)
+- [ ] Fill in your postal address in the Impressum, then publish both pages on anishanilkumar.com
+- [ ] Make the upload key (below) and keep it backed up
+- [ ] Create the app in Play Console (default language English, free)
+- [ ] App content: privacy policy, Data safety (`data-safety.md`), content rating (`content-rating.md`), target audience, foreground service (`foreground-service.md`, with the video)
+- [ ] Store listing (`listing.md`), graphics, screenshots
+- [ ] Closed testing: upload `app/build/outputs/bundle/release/app-release.aab` from `./gradlew bundleRelease`, add 12+ testers, keep it running 14 days
+- [ ] Apply for production access, then release
+
+The upload key (Play App Signing keeps the real signing key; this one only uploads):
+
+    keytool -genkeypair -v -keystore zugbuero-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+
+Then `keystore.properties` beside it (gitignored):
+
+    storeFile=zugbuero-upload.jks
+    storePassword=…
+    keyAlias=upload
+    keyPassword=…

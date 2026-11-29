@@ -17,7 +17,7 @@ S = {
     "privacy_stays": ("Everything you keep here stays on this phone: your rides, notes, answers, signal tracks, home and pinned stations. There's no account, and nothing is sent to us.",
                       "Alles, was du hier speicherst, bleibt auf diesem Handy: deine Fahrten, Notizen, Antworten, Signalverläufe, dein Zuhause und deine angehefteten Bahnhöfe. Es gibt kein Konto, und nichts wird an uns geschickt."),
     "privacy_sent": ("To find trains, the app asks Transitous, a journey planner run by volunteers: a station, a time, and for \"home by\" the station nearest your home. The map's tiles come from OpenFreeMap. Neither gets anything about you.",
-                     "Um Züge zu finden, fragt die App Transitous, einen von Freiwilligen betriebenen Reiseplaner: nach einem Bahnhof, einer Uhrzeit und für \"Zuhause um\" nach dem Bahnhof, der deinem Zuhause am nächsten ist. Die Kartenkacheln kommen von OpenFreeMap. Keiner von beiden erfährt etwas über dich."),
+                     "Um Züge zu finden, fragt die App Transitous, einen von Freiwilligen betriebenen Reiseplaner: nach einem Bahnhof, einer Uhrzeit und für „Zuhause um“ nach dem Bahnhof, der deinem Zuhause am nächsten ist. Die Kartenkacheln kommen von OpenFreeMap. Keiner von beiden erfährt etwas über dich."),
     "privacy_location": ("Your location is used only if you turn it on, to find the nearest stations or to record the signal on a ride. Both are off to start with.",
                          "Dein Standort wird nur genutzt, wenn du es einschaltest: um die nächsten Bahnhöfe zu finden oder das Signal auf einer Fahrt aufzuzeichnen. Beides ist zu Beginn aus."),
     "privacy_policy": ("Privacy policy", "Datenschutzerklärung"),
@@ -184,7 +184,7 @@ S = {
     "crowd_full": ("Full", "Sehr hoch"),
     # --- settings
     "home": ("Home", "Zuhause"),
-    "home_none_set": ("Where \"home by\" counts to. Not set.", "Wohin \"Zuhause um\" rechnet. Nicht gesetzt."),
+    "home_none_set": ("Where \"home by\" counts to. Not set.", "Wohin „Zuhause um“ rechnet. Nicht gesetzt."),
     "home_searched_as": ("Searched as the station nearest it: %1$s", "Gesucht als der nächste Bahnhof: %1$s"),
     "clear": ("Clear", "Entfernen"),
     "long_rides": ("Long rides", "Lange Fahrten"),

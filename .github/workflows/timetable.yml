@@ -1,0 +1,34 @@
+# The offline timetable: Berlin-Brandenburg's trains from VBB's open data (CC BY 4.0),
+# built every Saturday into one SQLite file and published as the release "timetable",
+# where the app fetches it (BuildConfig.TIMETABLE_URL). No server of ours involved.
+name: Timetable
+
+on:
+  schedule:
+    - cron: "0 4 * * 6"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build from VBB's GTFS
+        run: |
+          mkdir -p tools/out
+          python3 tools/offline.py tools/out/bb.sqlite
+          test "$(stat -c %s tools/out/bb.sqlite)" -gt 1000000
+          gzip -9 -k tools/out/bb.sqlite
+      - name: Publish as the release "timetable"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view timetable >/dev/null 2>&1 || gh release create timetable --title "Offline timetable" \
+            --notes "Berlin-Brandenburg's regional trains for the app's offline search, rebuilt every Saturday. Data: VBB, CC BY 4.0 (https://www.vbb.de/vbbgtfs)."
+          gh release upload timetable tools/out/bb.sqlite.gz --clobber
