@@ -637,7 +637,8 @@ private fun TripScreen(store: Store, d: Departure, nav: Nav<Place>) {
                 sig.spots.isEmpty() -> stringResource(R.string.signal_no_dead)
                 else -> sig.spots.joinToString("\n") { ctx.getString(R.string.dead_spot, it.minutes, shortName(it.from), shortName(it.to)) }
             })
-            passport(d.stops, borders)?.let { PassportLine(it, d.end.name) }
+            // Where the train really ends: a shortened run stops before its planned end.
+            passport(d.stops, borders)?.let { PassportLine(it, (d.endsEarlyAt ?: d.end).name) }
         }
 
         Section(stringResource(R.string.home_by)) {
