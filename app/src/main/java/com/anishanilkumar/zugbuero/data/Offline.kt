@@ -70,6 +70,23 @@ class Offline(val file: File) {
             if (c.moveToFirst()) c.getInt(0) to Station(ONLINE_PREFIX + c.getString(1), c.getString(2), c.getDouble(3), c.getDouble(4)) else null
         }
 
+    /** The network map (tools/coverage.py) around [shape]: cells with 0 or 1 networks, by [cellKey]; empty without it. */
+    fun coverage(shape: List<LatLon>): Map<Long, Int> = if (!present || shape.isEmpty()) emptyMap() else runCatching {
+        read { db ->
+            val cells = shape.map { gridCell(it.first, it.second) }
+            val ns = cells.map { (it / 100_000L).toInt() }; val es = cells.map { (it % 100_000L).toInt() }
+            db.rawQuery("SELECT n, e, nets FROM coverage WHERE n BETWEEN ? AND ? AND e BETWEEN ? AND ?",
+                arrayOf("${ns.min() - 1}", "${ns.max() + 1}", "${es.min() - 1}", "${es.max() + 1}")).use { c ->
+                buildMap { while (c.moveToNext()) put(cellKey(c.getInt(0), c.getInt(1)), c.getInt(2)) }
+            }
+        }
+    }.getOrDefault(emptyMap())
+
+    /** Whether the file has the network map (older ones don't). */
+    fun hasCoverage(): Boolean = present && runCatching {
+        read { db -> db.rawQuery("SELECT 1 FROM sqlite_master WHERE name = 'coverage'", null).use { it.moveToFirst() } }
+    }.getOrDefault(false)
+
     fun has(stationId: String): Boolean = present && read { db -> num(db, stationId) != null }
 
     /**

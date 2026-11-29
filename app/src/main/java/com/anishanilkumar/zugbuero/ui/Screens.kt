@@ -641,6 +641,7 @@ private fun TripScreen(store: Store, d: Departure, nav: Nav<Place>, past: Boolea
                 if (d.cancelled) null else at)
         }
 
+        if (!past && !d.cancelled) HolesSection(store, d, live)
         Section(stringResource(R.string.on_board)) {
             Fact(stringResource(R.string.seats), if (d.startsHere) stringResource(R.string.seats_starts_here)
                 else d.origin?.let { stringResource(R.string.comes_from, shortName(it)) } ?: stringResource(R.string.comes_from_elsewhere))
@@ -850,6 +851,7 @@ private fun RideScreen(store: Store, id: String, nav: Nav<Place>) {
             StopLine(stops, indexOf(stops, ride.train.stops.first()).coerceAtLeast(0),
                 indexOf(stops, ride.train.end).takeIf { it >= 0 } ?: stops.lastIndex, if (ride.running) at else null)
         }
+        if (ride.running) HolesSection(store, ride.train, live, ride.shape, ride.id)
         if (ride.running && !ride.train.offline) GoBack(store, ride.train, live)
         Section(stringResource(R.string.how_crowded)) { CrowdingChips(ride.crowding) { c -> store.edit(ride.id) { it.copy(crowding = c) } } }
         Section(stringResource(R.string.plug_at_seat)) { PlugChips(ride.plugs) { v -> store.edit(ride.id) { it.copy(plugs = v) } } }

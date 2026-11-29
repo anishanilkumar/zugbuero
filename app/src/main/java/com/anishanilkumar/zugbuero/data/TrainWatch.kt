@@ -101,6 +101,9 @@ object TrainAlerts {
     suspend fun check(context: Context, store: Store, trip: String): Live? {
         val w = store.watches.value[trip] ?: return null
         val live = runCatching { store.search.live(trip) }.getOrNull() ?: return null
+        // The ride's times moved (or first came): the dead-spot warnings follow them.
+        synchronized(Holes.live) { Holes.live[trip] = live }
+        if (store.running?.train?.trip == trip) HoleWatcher.schedule(context)
         val alert = alertFor(w.train, live, store.lateBy.value, w.said) ?: return live
         store.said(trip, alert.key)
         val (title, text) = words(context, alert)

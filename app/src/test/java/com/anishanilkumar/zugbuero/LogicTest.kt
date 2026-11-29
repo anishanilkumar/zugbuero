@@ -345,6 +345,47 @@ class LogicTest {
         assertTrue(widgetLine(re1.copy(departure = t0 + 3 * 60_000L)).contains("(+3)"))
     }
 
+    @Test fun theGridIsTheBundesnetzagenturs() {
+        // As tools/coverage.py has it: Wismar station, and Südkreuz (beyond zone 32, as the grid keeps it).
+        val (x, y) = utm32(53.89682, 11.469409)
+        assertEquals(662253.32, x, 0.05); assertEquals(5974867.67, y, 0.05)
+        assertEquals(cellKey(59748, 6622), gridCell(53.89682, 11.469409))
+        assertEquals(cellKey(58228, 7964), gridCell(52.475, 13.365))
+    }
+
+    @Test fun deadSpotsAlongTheRouteTimedByItsStops() {
+        val m = 60_000L
+        // 30 km north at 60 km/h: a point every ~110 m, 30 minutes.
+        val shape = (0..270).map { 52.0 + it * 0.001 to 13.0 }
+        val stops = listOf(LiveStop("a", "A, Bahnhof", 52.0, 13.0, null, null, t0, t0, false),
+            LiveStop("b", "B, Bahnhof", 52.27, 13.0, t0 + 30 * m, t0 + 30 * m, null, null, false))
+        val times = timesAlong(shape, stops)!!
+        assertEquals(t0, times.first()); assertEquals(t0 + 30 * m, times.last()); assertTrue(kotlin.math.abs(times[135] - (t0 + 15 * m)) < 30_000)
+        // No network from km 10 to 15 (5 min), one network from 20 to 21 (too short to tell).
+        val nets = HashMap<Long, Int>()
+        for (k in 90..135) nets[gridCell(shape[k].first, shape[k].second)] = 0
+        for (k in 180..189) nets[gridCell(shape[k].first, shape[k].second)] = 1
+        val holes = holesAlong(shape, stops, nets)
+        assertEquals(1, holes.size)
+        val h = holes.single()
+        assertTrue(h.dead); assertEquals(5, h.minutes); assertEquals("A", h.after); assertEquals("B", h.before)
+        // Your own ride there had signal: it isn't a dead spot after all.
+        val own = (90..135 step 5).map { Signal(t0 + it * 1000L, shape[it].first, shape[it].second, 3, "") }
+        assertTrue(holesAlong(shape, stops, nets, own).isEmpty())
+    }
+
+    @Test fun theNetworkMapIsReadFromTheTimetable() {
+        val f = timetable()
+        val db = SQLiteDatabase.openDatabase(f.path, null, SQLiteDatabase.OPEN_READWRITE)
+        db.execSQL("CREATE TABLE coverage (n INTEGER NOT NULL, e INTEGER NOT NULL, nets INTEGER NOT NULL, PRIMARY KEY (n, e)) WITHOUT ROWID")
+        db.execSQL("INSERT INTO coverage VALUES (59748, 6622, 0), (59000, 6000, 1)")
+        db.close()
+        val o = Offline(f)
+        assertTrue(o.hasCoverage())
+        assertEquals(mapOf(cellKey(59748, 6622) to 0), o.coverage(listOf(53.89682 to 11.469409)))
+        assertFalse(Offline(timetable()).hasCoverage())
+    }
+
     /** A tiny timetable in re_server/offline.py's schema: an RE that starts at A, an S-Bahn loop, a short RB. */
     private fun timetable(): File {
         val f = File(ApplicationProvider.getApplicationContext<ZugApp>().cacheDir, "bb-test.sqlite").apply { delete() }

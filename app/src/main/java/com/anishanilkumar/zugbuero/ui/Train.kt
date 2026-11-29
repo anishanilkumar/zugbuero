@@ -54,6 +54,7 @@ import com.anishanilkumar.zugbuero.data.hm
 import com.anishanilkumar.zugbuero.data.indexOf
 import com.anishanilkumar.zugbuero.data.planned
 import com.anishanilkumar.zugbuero.data.shortName
+import com.anishanilkumar.zugbuero.data.shape
 import com.anishanilkumar.zugbuero.data.stopsAhead
 import com.anishanilkumar.zugbuero.data.waysBack
 import com.anishanilkumar.zugbuero.data.whereNow
@@ -315,5 +316,59 @@ internal fun AwayCard(store: Store) {
             else -> Help(stringResource(R.string.away_looking, shortName(a.from.name)))
         }
         LinkBtn(stringResource(R.string.im_home), { store.imHome() }, color = p.inkDim)
+    }
+}
+
+/**
+ * Where a train (or your ride on it) has no signal: by the network map in the offline
+ * timetable and your rides on the line, along its route, timed by its stops (live where
+ * known). The route is the ride's own, else asked of Transitous (the same trip answer the
+ * board had).
+ */
+@Composable
+internal fun HolesSection(store: Store, d: Departure, live: Live?, rideShape: List<Pair<Double, Double>> = emptyList(), rideId: String? = null) {
+    val p = LocalPalette.current
+    val online by Net.online.collectAsState()
+    val rides by store.rides.collectAsState()
+    val timetable by store.timetable.collectAsState()
+    var shape by remember(d.trip, rideShape.size) { mutableStateOf(rideShape.takeIf { it.size >= 2 }) }
+    var holes by remember(d.trip) { mutableStateOf<List<com.anishanilkumar.zugbuero.data.Hole>?>(null) }
+    val hasMap = remember(timetable) { store.offline.hasCoverage() }
+    LaunchedEffect(d.trip, online, rideShape.size) {
+        if (shape == null && online && !d.offline) shape = runCatching { store.search.shape(d.trip, d) }.getOrNull()?.takeIf { it.size >= 2 }
+    }
+    LaunchedEffect(shape, live, hasMap) {
+        val s = shape ?: return@LaunchedEffect
+        if (!hasMap) return@LaunchedEffect
+        val nets = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { store.offline.coverage(s) }
+        val own = rides.filter { it.id != rideId && it.line == d.line && it.track.isNotEmpty() }.take(10).flatMap { it.track } +
+            (rides.firstOrNull { it.id == rideId }?.track ?: emptyList())
+        val all = live?.stops
+        val a = all?.let { indexOf(it, d.stops.first()) } ?: -1
+        val b = all?.let { indexOf(it, d.end) } ?: -1
+        val stops = if (all != null && a >= 0 && b > a) all.subList(a, b + 1) else d.planned()
+        holes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { com.anishanilkumar.zugbuero.data.holesAlong(s, stops, nets, own) }
+    }
+    Section(stringResource(R.string.holes_ahead)) {
+        val list = holes
+        when {
+            !hasMap -> Help(stringResource(R.string.holes_need_timetable))
+            shape == null -> Help(stringResource(if (online) R.string.holes_no_route else R.string.needs_signal))
+            list == null -> Help(stringResource(R.string.looking))
+            list.isEmpty() -> Text(stringResource(R.string.holes_clear), style = Type.body, color = p.go)
+            else -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val now = System.currentTimeMillis()
+                for (h in list) {
+                    val past = h.endAt < now
+                    Column {
+                        Text(stringResource(R.string.hole_row, hm(h.startAt), hm(h.endAt), h.after, h.before), style = Type.bodyStrong,
+                            color = if (past) p.inkDim else p.ink)
+                        Stamp(stringResource(if (h.dead) R.string.hole_none_kind else R.string.hole_weak_kind) + " · " + duration(h.minutes),
+                            color = if (past) p.inkDim else if (h.dead) p.alert else p.gold)
+                    }
+                }
+            }
+        }
+        if (hasMap) Help(stringResource(R.string.holes_by_map))
     }
 }

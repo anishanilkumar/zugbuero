@@ -200,6 +200,8 @@ class Store(private val context: Context, transitous: Transitous? = null) {
         if (r.shape.isNotEmpty() || r.train.offline || !com.anishanilkumar.zugbuero.core.Net.online.value) return
         val shape = runCatching { search.shape(r.train.trip, r.train) }.getOrNull()?.takeIf { it.size >= 2 } ?: return
         edit(id) { it.copy(shape = shape) }
+        // With its route known, a running ride's dead spots can be told.
+        if (ride(id)?.running == true) HoleWatcher.schedule(context)
     }
 
     fun end(id: String) {

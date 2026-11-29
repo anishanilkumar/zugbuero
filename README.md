@@ -32,6 +32,12 @@ working on board.
   without its route is drawn from them, cleaned of the jumps.
 - **Earlier trains**: the board goes back up to three hours, so a ride can be
   started on a train you got on without searching.
+- **Dead spots ahead**: on a ride, three minutes before a stretch without signal, a
+  notice to download what you need; on a train's page and the ride, the stretches
+  ahead. From your own rides on the line, and the Bundesnetzagentur's network map
+  (where at most one network covers, outdoors) kept in the offline timetable. The map
+  rarely finds holes on the main lines (on paper they're covered outdoors); your rides
+  are what finds the real ones.
 - **Day trips**: from the board, out on one of its trains and back home (or to where
   you set off) by a time, with at least so long there; the best ten, longest stay
   first. One search for the whole way back (Transitous's one-to-all, backwards).
@@ -81,6 +87,7 @@ Privacy policy: https://anishanilkumar.com/zugbuero/privacy/
 |---|---|
 | Trains and journeys | Transitous (MOTIS), asked from the phone (`data/Search.kt`, `data/Transitous.kt`). Its [rules](https://transitous.org/api/): open source, a User-Agent with a contact, answers cached, the big searches (plan, one-to-all) rationed per phone per day, and its [sources](https://transitous.org/sources/) linked from every screen with results |
 | Your train | `data/TrainWatch.kt`: the notices and the train notification, checked every 4 min in the background (2 min by the ride recorder); `data/Where.kt`: where a train is, and the ways back |
+| Network map | `tools/coverage.py` adds to the offline timetable the 100 m cells along the rail lines (VBB's shapes) where at most one network has 4G or 5G, from the Bundesnetzagentur's Mobilfunk-Monitoring (© Bundesnetzagentur, dl-de/by-2.0; grid © GeoBasis-DE / BKG); `data/Coverage.kt` reads it along a ride's route |
 | Offline timetable | `tools/offline.py` builds Berlin-Brandenburg's trains from [VBB's GTFS](https://www.vbb.de/vbbgtfs) into an SQLite file; `.github/workflows/timetable.yml` does it every Saturday and publishes it as the release `timetable` |
 | Borders | `assets/borders.json`, from Natural Earth (public domain) |
 | Map | MapLibre with OpenFreeMap's tiles (OpenStreetMap data, © OpenMapTiles); online only |
