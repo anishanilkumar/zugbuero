@@ -10,7 +10,7 @@ Done in the repo:
 Your steps:
 - [ ] Send the Transitous email (`transitous-email.md`) and wait for an answer
 - [ ] Check the name: Play search for "Zugbüro", and the DPMA register (https://register.dpma.de)
-- [ ] Fill in your postal address in the Impressum, then publish both pages on anishanilkumar.com
+- [x] Privacy policy and Impressum published on anishanilkumar.com/zugbuero/
 - [ ] Make the upload key (below) and keep it backed up
 - [ ] Create the app in Play Console (default language English, free)
 - [ ] App content: privacy policy, Data safety (`data-safety.md`), content rating (`content-rating.md`), target audience, foreground service (`foreground-service.md`, with the video)

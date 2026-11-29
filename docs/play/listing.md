@@ -36,7 +36,7 @@ Free and open source (GPLv3): https://github.com/anishanilkumar/zugbuero
 Journey data: Transitous and its open data sources. Map: OpenFreeMap, © OpenStreetMap contributors. Offline timetable: VBB, CC BY 4.0. Zugbüro is not affiliated with Deutsche Bahn or any operator.
 
 **Category**: Travel & Local. **Tags**: Public transport, Trains.
-**Contact email**: your contact email. **Website**: https://anishanilkumar.com/zugbuero/
+**Contact email**: aneesh.nl@gmail.com. **Website**: https://anishanilkumar.com/zugbuero/
 **Privacy policy**: https://anishanilkumar.com/zugbuero/privacy/
 
 ## Deutsch
