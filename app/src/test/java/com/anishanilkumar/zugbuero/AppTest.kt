@@ -107,6 +107,21 @@ class AppTest {
         assertEquals(Transitous.HEAVY_PER_DAY, fake.asked.size)
     }
 
+    @Test fun nearbyStationsAskForAnAreaNotTheSpot() = runBlocking {
+        val (lat, lon) = 52.48712 to 13.43951
+        val near = JSONObject().put("stopId", "de-VBB_de:11000:900120003").put("name", "S Ostkreuz Bhf (Berlin)")
+            .put("lat", 52.5030).put("lon", 13.4690).put("modes", JSONArray().put("REGIONAL_RAIL"))
+        val fake = Fake { _, _ -> JSONArray().put(near).toString() }
+        val found = Search(Transitous(fake)).stations(lat, lon, count = 1)
+        assertEquals("S Ostkreuz Bhf (Berlin)", found.single().name)
+        val (min, max) = fake.asked.first().second.let { q -> q["min"]!!.split(",").map { it.toDouble() } to q["max"]!!.split(",").map { it.toDouble() } }
+        // The box's centre is a grid point, not where you are, and it still covers you with room to spare.
+        assertEquals(Search.snap(lat), (min[0] + max[0]) / 2, 1e-4); assertEquals(Search.snap(lon), (min[1] + max[1]) / 2, 1e-4)
+        assertTrue(Math.abs((min[0] + max[0]) / 2 - lat) > 1e-3)
+        assertTrue(min[0] < lat - 3 / 110.57 && max[0] > lat + 3 / 110.57)
+        assertFalse(fake.asked.toString().contains("52.48712"))
+    }
+
     @Test fun homeIsSearchedByItsStationNotTheAddress() = runBlocking {
         val fake = Fake { _, _ -> JSONObject().put("itineraries", JSONArray()).toString() }
         val home = Home("Musterstraße 12, Berlin", 52.48712, 13.43951, Station("de-VBB_de:11000:900120003", "S Ostkreuz", 52.50, 13.47))

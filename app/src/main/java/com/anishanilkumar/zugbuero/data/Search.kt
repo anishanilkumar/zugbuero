@@ -34,10 +34,14 @@ class Search(private val t: Transitous) {
     /** The nearest stations with regional trains, nearest first, each platform merged into its station. */
     suspend fun stations(lat: Double, lon: Double, count: Int = 3): List<Station> {
         val found = LinkedHashMap<String, JSONObject>()
+        // The box sent is centred on a grid point, not on you: it says roughly where you are (the
+        // privacy policy's "an area around where you are"), never the spot. It's made bigger by
+        // the snapping's error, so it still holds everything within r of you.
+        val (glat, glon) = snap(lat) to snap(lon)
         for (r in RADII_KM) {
-            val dlat = r / 110.57
-            val dlon = r / (111.32 * cos(Math.toRadians(lat)))
-            val stops = t.arr("/api/v6/map/stops", mapOf("min" to "${f(lat - dlat)},${f(lon - dlon)}", "max" to "${f(lat + dlat)},${f(lon + dlon)}"), ttlSec = 86400)
+            val dlat = (r + SNAP_SLACK_KM) / 110.57
+            val dlon = (r + SNAP_SLACK_KM) / (111.32 * cos(Math.toRadians(lat)))
+            val stops = t.arr("/api/v6/map/stops", mapOf("min" to "${f(glat - dlat)},${f(glon - dlon)}", "max" to "${f(glat + dlat)},${f(glon + dlon)}"), ttlSec = 86400)
             for (s in objects(stops)) {
                 if (!modes(s).contains("REGIONAL_RAIL")) continue
                 val d = km(lat, lon, s.getDouble("lat"), s.getDouble("lon"))
@@ -275,6 +279,11 @@ class Search(private val t: Transitous) {
         /** Everything the Deutschlandticket covers: local and regional transport, never long-distance trains or coaches. */
         const val LOCAL = "REGIONAL_FAST_RAIL,REGIONAL_RAIL,SUBURBAN,SUBWAY,TRAM,BUS,FERRY"
         val RADII_KM = listOf(3.0, 8.0, 20.0, 50.0)
+        /** The grid a station search's box is centred on: 0.02° (about 2 km north-south). */
+        const val SNAP_DEG = 0.02
+        /** Half a grid cell's diagonal and some: how far the box's centre can be from you. */
+        const val SNAP_SLACK_KM = 1.5
+        internal fun snap(d: Double) = Math.round(d / SNAP_DEG) * SNAP_DEG
         const val SAME_PLACE_KM = 0.5
 
         private fun f(d: Double) = "%.5f".format(Locale.ROOT, d)
