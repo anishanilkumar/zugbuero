@@ -95,6 +95,7 @@
     <string name="signal_no_dead">No dead spots on your last ride on this stretch.</string>
     <string name="dead_spot">%1$d min without, %2$s to %3$s</string>
     <string name="passport_crosses">Take the passport: this train goes into %1$s.</string>
+    <string name="passport_rules">What to carry: the EU\'s official rules</string>
     <string name="passport_near">Take the passport: %1$s is %2$d km from %3$s.</string>
     <string name="in_country">In %1$s</string>
     <string name="km_from_country">%1$d km from %2$s</string>
@@ -184,6 +185,13 @@
     <string name="about">About</string>
     <string name="about_text">Zugbüro %1$s. Free and open source (GPLv3), no ads, no tracking.</string>
     <string name="data_sources">Stations, trains and journeys: Transitous, on open data. Plugs: your rides, else what the operators publish. Crowding: your rides only. Signal: your rides, and the Bundesnetzagentur\'s network map (outdoor coverage) along the lines. Map: OpenFreeMap, from OpenStreetMap.</string>
+    <string name="not_government">Zugbüro is not a government app and doesn\'t represent any government body, nor Deutsche Bahn or any transport operator. For official information, see the sources below.</string>
+    <string name="official_sources">Official sources</string>
+    <string name="src_travel_docs">Travel documents at borders (EU, Your Europe)</string>
+    <string name="src_travel_docs_url">https://europa.eu/youreurope/citizens/travel/entry-exit/index_en.htm</string>
+    <string name="src_dticket">Deutschlandticket (Federal Government)</string>
+    <string name="src_coverage">Mobile coverage map (Bundesnetzagentur)</string>
+    <string name="src_vbb">Berlin-Brandenburg timetable (VBB open data)</string>
     <string name="transitous_sources">Transitous\'s sources</string>
     <string name="source_code">Source code</string>
     <string name="report_problem">Report a problem</string>

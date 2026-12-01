@@ -5,6 +5,7 @@ Done in the repo:
 - [x] English and German (`tools/strings.py`)
 - [x] Privacy note on first start and in Settings; privacy policy page written
 - [x] Credits in the app (Transitous, OpenStreetMap, OpenFreeMap, VBB, Natural Earth, libraries)
+- [x] Misleading Claims (rejected 2026-12-01): official government sources linked in the description, in Settings → Official sources and under each passport note; "not a government app" disclaimer at the top of the description and in the app
 - [x] targetSdk 36, minSdk 29
 
 Your steps:

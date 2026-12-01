@@ -11,6 +11,8 @@ the default language; add German as a translation.
 
 **Full description** (4000):
 
+Zugbüro is an independent app. It is not a government app, does not represent any government body, and is not affiliated with Deutsche Bahn or any transport operator.
+
 Zugbüro is for people who work on the train. Open it at a station and it lists the regional trains leaving (RE, RB and S-Bahn, all on the Deutschlandticket), where each goes, and how long you'd have to work on board.
 
 Under each train, what matters for working:
@@ -33,7 +35,15 @@ Private by design. Everything you keep stays on your phone: no account, no track
 
 Free and open source (GPLv3): https://github.com/anishanilkumar/zugbuero
 
-Journey data: Transitous and its open data sources. Map: OpenFreeMap, © OpenStreetMap contributors. Offline timetable: VBB, CC BY 4.0. Zugbüro is not affiliated with Deutsche Bahn or any operator.
+Official sources for the government information in the app:
+• Travel documents at borders: European Union, Your Europe: https://europa.eu/youreurope/citizens/travel/entry-exit/index_en.htm
+• Deutschlandticket: German Federal Government: https://www.bundesregierung.de/breg-de/aktuelles/deutschlandticket-2134074
+• Mobile coverage along the lines: Bundesnetzagentur, Mobilfunk-Monitoring (dl-de/by-2.0): https://gigabitgrundbuch.bund.de/GIGA/DE/MobilfunkMonitoring/start.html
+• Offline timetable for Berlin-Brandenburg: VBB open data (CC BY 4.0): https://unternehmen.vbb.de/digitale-services/datensaetze/
+
+Other data: journeys from Transitous and its open data sources (https://transitous.org). Map: OpenFreeMap, © OpenStreetMap contributors.
+
+Disclaimer: Zugbüro does not represent any government entity. Always check the official sources above.
 
 **Category**: Travel & Local. **Tags**: Public transport, Trains.
 **Contact email**: aneesh.nl@gmail.com. **Website**: https://anishanilkumar.com/zugbuero/
@@ -46,6 +56,8 @@ Journey data: Transitous and its open data sources. Map: OpenFreeMap, © OpenStr
 **Kurzbeschreibung** (80): Lange Regionalzugfahrten zum Arbeiten, mit Steckdosen, Netz und Verspätungen.
 
 **Ausführliche Beschreibung**:
+
+Zugbüro ist eine unabhängige App. Sie ist keine App einer Behörde, vertritt keine staatliche Stelle und gehört nicht zur Deutschen Bahn oder einem Verkehrsunternehmen.
 
 Zugbüro ist für alle, die im Zug arbeiten. Öffne die App an einem Bahnhof, und sie zeigt die abfahrenden Regionalzüge (RE, RB und S-Bahn, alle mit dem Deutschlandticket), wohin sie fahren und wie lange du an Bord arbeiten könntest.
 
@@ -69,7 +81,15 @@ Privat von Anfang an. Alles, was du speicherst, bleibt auf deinem Handy: kein Ko
 
 Frei und quelloffen (GPLv3): https://github.com/anishanilkumar/zugbuero
 
-Verbindungsdaten: Transitous und seine offenen Datenquellen. Karte: OpenFreeMap, © OpenStreetMap-Mitwirkende. Offline-Fahrplan: VBB, CC BY 4.0. Zugbüro gehört nicht zur Deutschen Bahn oder einem Verkehrsunternehmen.
+Amtliche Quellen für die behördlichen Informationen in der App:
+• Reisedokumente an Grenzen: Europäische Union, Your Europe: https://europa.eu/youreurope/citizens/travel/entry-exit/index_de.htm
+• Deutschlandticket: Bundesregierung: https://www.bundesregierung.de/breg-de/aktuelles/deutschlandticket-2134074
+• Netzabdeckung entlang der Strecken: Bundesnetzagentur, Mobilfunk-Monitoring (dl-de/by-2.0): https://gigabitgrundbuch.bund.de/GIGA/DE/MobilfunkMonitoring/start.html
+• Offline-Fahrplan Berlin-Brandenburg: offene Daten des VBB (CC BY 4.0): https://unternehmen.vbb.de/digitale-services/datensaetze/
+
+Weitere Daten: Verbindungen von Transitous und seinen offenen Datenquellen (https://transitous.org). Karte: OpenFreeMap, © OpenStreetMap-Mitwirkende.
+
+Hinweis: Zugbüro vertritt keine staatliche Stelle. Prüfe immer die amtlichen Quellen oben.
 
 ## Graphics still needed
 

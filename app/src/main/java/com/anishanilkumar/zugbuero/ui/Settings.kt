@@ -164,6 +164,16 @@ internal fun SettingsScreen(store: Store, nav: Nav<Place>) {
             Help(stringResource(R.string.privacy_sent))
             LinkBtn(stringResource(R.string.privacy_policy), { open(context, BuildConfig.PRIVACY_URL) })
         }
+        // Play's Misleading Claims policy: what comes from government bodies (travel
+        // documents at borders, the Deutschlandticket, the Bundesnetzagentur's map,
+        // VBB's timetable) links its official source, and the app says it isn't one.
+        Section(stringResource(R.string.official_sources)) {
+            Help(stringResource(R.string.not_government))
+            LinkBtn(stringResource(R.string.src_travel_docs), { open(context, context.getString(R.string.src_travel_docs_url)) })
+            LinkBtn(stringResource(R.string.src_dticket), { open(context, OFFICIAL_DTICKET) })
+            LinkBtn(stringResource(R.string.src_coverage), { open(context, OFFICIAL_COVERAGE) })
+            LinkBtn(stringResource(R.string.src_vbb), { open(context, OFFICIAL_VBB) })
+        }
         Section(stringResource(R.string.about)) {
             Help(stringResource(R.string.about_text, BuildConfig.VERSION_NAME))
             Help(stringResource(R.string.data_sources))
@@ -195,6 +205,10 @@ private fun Toggle(title: String, help: String, on: Boolean, onChange: (Boolean)
         }
     }
 }
+
+private const val OFFICIAL_DTICKET = "https://www.bundesregierung.de/breg-de/aktuelles/deutschlandticket-2134074"
+private const val OFFICIAL_COVERAGE = "https://gigabitgrundbuch.bund.de/GIGA/DE/MobilfunkMonitoring/start.html"
+private const val OFFICIAL_VBB = "https://unternehmen.vbb.de/digitale-services/datensaetze/"
 
 private fun ymd(s: String?): String = s?.takeIf { it.length == 8 }?.let { "${it.substring(6, 8)}.${it.substring(4, 6)}.${it.substring(0, 4)}" } ?: "?"
 

@@ -95,6 +95,7 @@
     <string name="signal_no_dead">Keine Funklöcher auf deiner letzten Fahrt auf dieser Strecke.</string>
     <string name="dead_spot">%1$d Min. ohne, %2$s bis %3$s</string>
     <string name="passport_crosses">Pass mitnehmen: dieser Zug fährt nach %1$s.</string>
+    <string name="passport_rules">Was du dabei haben musst: die amtlichen Regeln der EU</string>
     <string name="passport_near">Pass mitnehmen: %1$s liegt %2$d km von %3$s.</string>
     <string name="in_country">In %1$s</string>
     <string name="km_from_country">%1$d km von %2$s</string>
@@ -184,6 +185,13 @@
     <string name="about">Über</string>
     <string name="about_text">Zugbüro %1$s. Frei und quelloffen (GPLv3), ohne Werbung, ohne Tracking.</string>
     <string name="data_sources">Bahnhöfe, Züge und Verbindungen: Transitous, mit offenen Daten. Steckdosen: deine Fahrten, sonst Angaben der Betreiber. Auslastung: nur deine Fahrten. Netz: deine Fahrten und die Netzkarte der Bundesnetzagentur (Abdeckung im Freien) entlang der Strecken. Karte: OpenFreeMap, aus OpenStreetMap.</string>
+    <string name="not_government">Zugbüro ist keine App einer Behörde und vertritt weder eine staatliche Stelle noch die Deutsche Bahn oder ein Verkehrsunternehmen. Amtliche Informationen findest du in den Quellen unten.</string>
+    <string name="official_sources">Amtliche Quellen</string>
+    <string name="src_travel_docs">Reisedokumente an Grenzen (EU, Your Europe)</string>
+    <string name="src_travel_docs_url">https://europa.eu/youreurope/citizens/travel/entry-exit/index_de.htm</string>
+    <string name="src_dticket">Deutschlandticket (Bundesregierung)</string>
+    <string name="src_coverage">Mobilfunk-Monitoring (Bundesnetzagentur)</string>
+    <string name="src_vbb">Fahrplan Berlin-Brandenburg (VBB, offene Daten)</string>
     <string name="transitous_sources">Quellen von Transitous</string>
     <string name="source_code">Quellcode</string>
     <string name="report_problem">Problem melden</string>

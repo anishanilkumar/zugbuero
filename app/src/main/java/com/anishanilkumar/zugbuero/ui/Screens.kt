@@ -704,12 +704,17 @@ private fun TripScreen(store: Store, d: Departure, nav: Nav<Place>, past: Boolea
 @Composable
 private fun PassportLine(it: Passport, end: String) {
     val p = LocalPalette.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Passport, null, Modifier.size(20.dp), tint = p.arc)
-        Spacer(Modifier.width(8.dp))
-        Text(if (it.crosses) stringResource(R.string.passport_crosses, country(it.country))
-            else stringResource(R.string.passport_near, shortName(end), it.km.coerceAtLeast(1.0).toInt(), country(it.country)),
-            style = Type.body, color = p.ink)
+    val context = LocalContext.current
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Passport, null, Modifier.size(20.dp), tint = p.arc)
+            Spacer(Modifier.width(8.dp))
+            Text(if (it.crosses) stringResource(R.string.passport_crosses, country(it.country))
+                else stringResource(R.string.passport_near, shortName(end), it.km.coerceAtLeast(1.0).toInt(), country(it.country)),
+                style = Type.body, color = p.ink)
+        }
+        // The official word on what to carry, as Play's Misleading Claims policy asks.
+        LinkBtn(stringResource(R.string.passport_rules), { open(context, context.getString(R.string.src_travel_docs_url)) })
     }
 }
 
