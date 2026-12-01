@@ -187,7 +187,7 @@ internal fun SettingsScreen(store: Store, nav: Nav<Place>) {
                 }
                 runCatching { context.startActivity(mail) }.onFailure { problem = context.getString(R.string.no_mail_app, BuildConfig.SUPPORT_EMAIL) }
             })
-            Stamp(stringResource(R.string.licences), maxLines = 6)
+            Stamp(stringResource(R.string.licences), maxLines = Int.MAX_VALUE)
         }
     }
 }

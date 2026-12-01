@@ -18,7 +18,8 @@ Zugbüro is for people who work on the train. Open it at a station and it lists 
 Under each train, what matters for working:
 • Starts here: the train begins at your station, so it's empty when it opens
 • Plugs: from your own rides, else what the operator publishes
-• Crowding and dead spots: from your own rides
+• Crowding: from your own rides
+• Dead spots ahead: from your own rides, and the Bundesnetzagentur's coverage map
 • Passport: the train crosses a border, or ends a short hop from one
 • Home by: when you'd be back if you turned around at the end
 
@@ -64,7 +65,8 @@ Zugbüro ist für alle, die im Zug arbeiten. Öffne die App an einem Bahnhof, un
 Unter jedem Zug, was fürs Arbeiten zählt:
 • Beginnt hier: der Zug startet an deinem Bahnhof und ist beim Einsteigen leer
 • Steckdosen: aus deinen eigenen Fahrten, sonst laut Betreiber
-• Auslastung und Funklöcher: aus deinen eigenen Fahrten
+• Auslastung: aus deinen eigenen Fahrten
+• Funklöcher voraus: aus deinen eigenen Fahrten und der Netzkarte der Bundesnetzagentur
 • Pass: der Zug fährt über die Grenze oder endet kurz davor
 • Zuhause um: wann du zurück wärst, wenn du am Ziel umkehrst
 
