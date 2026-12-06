@@ -63,6 +63,11 @@ class Store(private val context: Context, transitous: Transitous? = null) {
     val recordSignal: StateFlow<Boolean> = _recordSignal.asStateFlow()
     fun setRecordSignal(on: Boolean) { prefs.edit().putBoolean("record-signal", on).apply(); _recordSignal.value = on }
 
+    private val _tellFriday = MutableStateFlow(prefs.getBoolean("tell-friday", false))
+    /** Tell Friday, on this phone, about watched trains and rides (data/FridayLink.kt). Off by default. */
+    val tellFriday: StateFlow<Boolean> = _tellFriday.asStateFlow()
+    fun setTellFriday(on: Boolean) { prefs.edit().putBoolean("tell-friday", on).apply(); _tellFriday.value = on }
+
     /** The first start's note (what the app keeps and sends) was read. */
     var welcomed: Boolean
         get() = prefs.getBoolean("welcomed", false)
@@ -171,6 +176,7 @@ class Store(private val context: Context, transitous: Transitous? = null) {
         // Without the recorder, the background job watches the ride's train.
         if (!r.tracked && !train.offline) TrainWatcher.schedule(context)
         scope.launch { fetchShape(r.id) }
+        if (_tellFriday.value) FridayLink.rideStarted(context, train)
         return r
     }
 
@@ -214,6 +220,7 @@ class Store(private val context: Context, transitous: Transitous? = null) {
             val reached = r.train.stops.drop(1).lastOrNull { !it.cancelled && (it.arrival ?: it.departure ?: Long.MAX_VALUE) <= now + 5 * 60_000 }
             maybeAway(reached ?: r.train.stops.first(), now)
         }
+        if (r.endedAt == null && _tellFriday.value) FridayLink.rideEnded(context, r.train)
         // Off the train: no more notices about it. The train notification moves to your next train, if any.
         saveWatches(_watches.value - r.train.trip)
         TrainAlerts.clearProgress(context)
@@ -357,10 +364,12 @@ class Store(private val context: Context, transitous: Transitous? = null) {
         val keep = _watches.value.filterKeys { it == ride || it == train.trip }
         saveWatches(keep + (train.trip to (keep[train.trip] ?: Watch(train, emptySet()))))
         TrainWatcher.schedule(context)
+        if (_tellFriday.value && train.trip != ride) FridayLink.watching(context, train)
     }
 
     fun unwatch(trip: String) {
         if (trip == mainTrip()) TrainAlerts.clearProgress(context)
+        if (_tellFriday.value && trip != running?.train?.trip) FridayLink.unwatched(context, _watches.value[trip]?.train)
         saveWatches(_watches.value - trip)
     }
 

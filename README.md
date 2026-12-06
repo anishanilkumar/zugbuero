@@ -79,6 +79,15 @@ What is sent, and to whom:
 
 Your location is used only if you turn it on: "Use my location" (the nearest
 stations) and "Record signal on rides" (a ride's track). Both are off at first.
+
+**Friday** (`com.anishsheela.friday`, the author's own app). Only when Friday
+is installed, and only if you turn on "Tell Friday about rides" (off at
+first), Zugbüro tells Friday, on the same phone, when you choose a train and
+when a ride starts and ends: the train's line, direction, departure and
+arrival. It's an Android broadcast to Friday's package alone, sent only after
+checking Friday is signed with its own key (`data/FridayLink.kt`); nothing goes
+over the network, and never where you are. Without Friday the setting doesn't
+show.
 Privacy policy: https://anishanilkumar.com/zugbuero/privacy/
 
 ## How it works

@@ -11,6 +11,15 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Only to see whether Friday is installed, for the opt-in "Tell Friday about rides"
+         (data/FridayLink.kt). No other app is visible to Zugbüro. -->
+    <queries>
+        <package android:name="com.anishsheela.friday" />
+    </queries>
+    <!-- Friday's, granted only to an app signed with Zugbüro's Play key: lets the ride
+         messages through to Friday, and only Zugbüro's. -->
+    <uses-permission android:name="com.anishsheela.friday.permission.RIDE_EVENTS" />
+
     <application
         android:name=".ZugApp"
         android:allowBackup="true"

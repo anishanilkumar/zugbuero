@@ -34,6 +34,7 @@ import com.anishanilkumar.zugbuero.BuildConfig
 import com.anishanilkumar.zugbuero.R
 import com.anishanilkumar.zugbuero.core.Nav
 import com.anishanilkumar.zugbuero.core.Net
+import com.anishanilkumar.zugbuero.data.FridayLink
 import com.anishanilkumar.zugbuero.data.Home
 import com.anishanilkumar.zugbuero.data.Spot
 import com.anishanilkumar.zugbuero.data.Station
@@ -77,6 +78,7 @@ internal fun SettingsScreen(store: Store, nav: Nav<Place>) {
     val home by store.home.collectAsState()
     val useLocation by store.useLocation.collectAsState()
     val recordSignal by store.recordSignal.collectAsState()
+    val tellFriday by store.tellFriday.collectAsState()
     val timetable by store.timetable.collectAsState()
     val downloading by store.downloading.collectAsState()
     val ttProblem by store.timetableProblem.collectAsState()
@@ -139,6 +141,12 @@ internal fun SettingsScreen(store: Store, nav: Nav<Place>) {
                 if (!on) store.setRecordSignal(false)
                 else if (can(context, Manifest.permission.ACCESS_FINE_LOCATION)) store.setRecordSignal(true)
                 else askRecord.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION))
+            }
+        }
+        // Only when Friday is on this phone (data/FridayLink.kt); everyone else never sees it.
+        if (remember { FridayLink.installed(context) }) {
+            Section(stringResource(R.string.friday)) {
+                Toggle(stringResource(R.string.tell_friday), stringResource(R.string.tell_friday_help), tellFriday) { store.setTellFriday(it) }
             }
         }
         Section(stringResource(R.string.offline_timetable)) {

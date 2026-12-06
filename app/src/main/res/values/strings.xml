@@ -165,6 +165,9 @@
     <string name="min_late">%1$d min late</string>
     <string name="location">Location</string>
     <string name="use_my_location_help">Find the nearest stations from where you are. Off: pinned stations and search only.</string>
+    <string name="friday">Friday</string>
+    <string name="tell_friday">Tell Friday about rides</string>
+    <string name="tell_friday_help">Friday is on this phone. When you choose a train or start or end a ride, Zugbüro tells Friday the train\'s line and times, on this phone only. Nothing goes over the network, and never where you are.</string>
     <string name="record_signal">Record signal on rides</string>
     <string name="record_signal_help">While a ride runs, keep where you are and your signal every few seconds, on this phone, to find dead spots. Uses the location in the background during a ride.</string>
     <string name="offline_timetable">Offline timetable</string>
