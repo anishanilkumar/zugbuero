@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
 
 /*
  * What the app asks Transitous, turned into what it shows. The same rules as RE's
- * server (travel/re, re_server/search.py), on the phone:
+ * server (github.com/anishanilkumar/re, re_server/search.py), on the phone:
  *
  * - stations: the three nearest stations that regional trains stop at, one each;
  * - departures: the RE, RB and S-Bahn leaving one, each with where it started
