@@ -36,3 +36,13 @@ Then `keystore.properties` beside it (gitignored):
     storePassword=…
     keyAlias=upload
     keyPassword=…
+
+## To-do: publishing from the terminal
+
+Upload builds to Play from the Mac (or let Claude Code do it) instead of the
+Console, for Zugbüro and for Friday if it ever goes to Play.
+
+- [ ] Play Console: create a service account with release rights for the app, download its JSON key. Keep it on the Mac outside any repo (and backed up like the upload key).
+- [ ] Add Gradle Play Publisher (`com.github.triplet.play`) to `app/build.gradle.kts`, reading the key's path from `keystore.properties` or an environment variable, never from the repo
+- [ ] Try it on the testing track: `./gradlew publishReleaseBundle --track internal` (or the closed track)
+- [ ] Write the command into this checklist once it works
