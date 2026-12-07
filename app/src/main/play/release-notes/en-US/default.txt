@@ -1,0 +1,1 @@
+Settings has a new, optional link to Friday, the developer's own app. It shows only if Friday is installed, is off until you turn it on, and nothing leaves your phone. Everything else is as before.

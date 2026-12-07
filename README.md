@@ -112,6 +112,7 @@ logic `Search.kt` follows.
     ./gradlew testDebugUnitTest     # the logic, and the screens drawn on the JVM (pictures in app/build/outputs/roborazzi)
     ./gradlew assembleDebug
     ./gradlew bundleRelease         # for Play; signed when keystore.properties (gitignored) names the upload key
+    ./gradlew publishReleaseBundle  # build and send it to Play's internal testing (docs/play/checklist.md)
     python3 tools/strings.py        # after changing any words
     python3 tools/offline.py bb.sqlite [vbb.zip]
 

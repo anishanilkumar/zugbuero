@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.play.publisher)
 }
 
 // Release signing comes from keystore.properties (gitignored), so no key or
@@ -76,6 +77,26 @@ android {
             all { it.systemProperty("roborazzi.test.record", "true") }
         }
     }
+}
+
+// Publishing to Google Play from the terminal (Gradle Play Publisher), as the
+// service account play-publisher@play-publishing-517001 (Google Cloud project
+// "Play publishing"; in the Play Console it may release to testing tracks and
+// edit the store listing, for this app only, never production). Its JSON key is
+// outside the repo: `playCredentials` in keystore.properties, else
+// $PLAY_CREDENTIALS, else ~/.config/play-publisher/play-publisher.json.
+//     ./gradlew publishReleaseBundle            # to internal testing
+//     ./gradlew publishReleaseBundle --track alpha   # closed testing
+// Release notes: src/main/play/release-notes/<lang>/default.txt. The store
+// listing isn't managed from here (no publishListing): it's kept in the Console.
+val playCredentials = (keystoreProps.getProperty("playCredentials")
+    ?: System.getenv("PLAY_CREDENTIALS")
+    ?: "${System.getProperty("user.home")}/.config/play-publisher/play-publisher.json")
+play {
+    serviceAccountCredentials.set(file(playCredentials))
+    track.set("internal")
+    defaultToAppBundles.set(true)
+    releaseStatus.set(com.github.triplet.gradle.androidpublisher.ReleaseStatus.COMPLETED)
 }
 
 dependencies {

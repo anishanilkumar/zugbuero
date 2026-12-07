@@ -37,12 +37,28 @@ Then `keystore.properties` beside it (gitignored):
     keyAlias=upload
     keyPassword=…
 
-## To-do: publishing from the terminal
+## Publishing from the terminal
 
-Upload builds to Play from the Mac (or let Claude Code do it) instead of the
-Console, for Zugbüro and for Friday if it ever goes to Play.
+Set up 2026-12-07. Builds go to Play from the Mac (or Claude Code), not the Console:
 
-- [ ] Play Console: create a service account with release rights for the app, download its JSON key. Keep it on the Mac outside any repo (and backed up like the upload key).
-- [ ] Add Gradle Play Publisher (`com.github.triplet.play`) to `app/build.gradle.kts`, reading the key's path from `keystore.properties` or an environment variable, never from the repo
-- [ ] Try it on the testing track: `./gradlew publishReleaseBundle --track internal` (or the closed track)
-- [ ] Write the command into this checklist once it works
+    ./gradlew publishReleaseBundle                  # internal testing
+    ./gradlew publishReleaseBundle --track alpha    # closed testing
+
+- Service account `play-publisher@play-publishing-517001.iam.gserviceaccount.com`,
+  in the Google Cloud project "Play publishing" (Google Play Android Developer
+  API on, no Cloud roles). In the Play Console (Users and permissions) it may,
+  for Zugbüro only: release to testing tracks, manage testing tracks, manage
+  store presence. Not production: promoting to production stays in the Console.
+- Its JSON key: `~/.config/play-publisher/play-publisher.json` (mode 600),
+  outside every repo. Back it up like the upload key; if it leaks, delete the
+  key in Cloud Console (IAM, Service accounts, Keys) and make a new one. Another
+  place: `playCredentials=` in keystore.properties, or `$PLAY_CREDENTIALS`.
+- What's new: `app/src/main/play/release-notes/{en-US,de-DE}/default.txt`
+  (500 characters each); keep the history in `release-notes.md`.
+- The store listing and screenshots are edited in the Console, not pushed
+  from here (`publishListing` would overwrite them with whatever is in
+  `src/main/play/listings`, which isn't kept).
+- Checked with `./gradlew bootstrapListing` (read-only): the listing and
+  screenshots came down. Its in-app products step fails for lack of the
+  payments permission, which this account doesn't need.
+- Friday isn't on Play; the same account could be given Friday's app if it ever is.
