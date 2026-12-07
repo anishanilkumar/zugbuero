@@ -27,6 +27,10 @@ nearby-stations search sends only a box around a 2 km grid point (approximate).
 Search history: the station or address text you type goes to Transitous's
 geocoder.
 
+Telling Friday about rides (opt-in, 0.1.19): a broadcast to another app on
+the same phone, never sent off the device, so not "collected"; and only at the
+user's own switch, so not "shared" either. The form stays as it is.
+
 Not collected: personal info, financial info, messages, photos, contacts, other
 app activity, device IDs, diagnostics. A recorded ride's track never leaves the
 phone. No analytics, no crash reporting, no ads.

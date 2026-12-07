@@ -118,8 +118,9 @@ logic `Search.kt` follows.
 ## Publishing
 
 See [docs/play/](docs/play/): the store listing in both languages, the Data
-safety and content rating answers, the background-location declaration, and
-the release checklist.
+safety and content rating answers, the background-location declaration, the
+release checklist, and the release notes (what changed in each build, and its
+"What's new" text).
 
 ## Licence
 
