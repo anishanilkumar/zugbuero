@@ -3,6 +3,35 @@
 What changed in each build sent to Play, with the "What's new" text pasted
 into the release (Play allows 500 characters per language). Newest first.
 
+## 0.1.22 (2026-12-07)
+
+Since 0.1.19, from the first week's use:
+
+- **The board shows only what the Deutschlandticket covers.** Flixtrain, European
+  Sleeper, Nightjet and the like were filed as regional trains by their feeds and
+  slipped in; now they're left out by operator and line (`data/Ticket.kt`), on the
+  board and in every journey searched. Regional trains that cross a border stay.
+- **No big city's S-Bahn in the city**: Berlin, Hamburg, München, Rhein-Main and
+  Stuttgart by their S-Bahn company; Köln, Düsseldorf, the Ruhr and Nürnberg by
+  where you board. Elsewhere (Mitteldeutschland, Rostock, Hannover) the S-Bahn runs
+  like a regional train and stays.
+- **Go back without Transitous**: no signal, Transitous down, or the day's
+  searches used up, the phone's timetable gives the first direct train back from
+  each stop (Berlin-Brandenburg, no live times), and says so.
+- **Searches kept on the phone**: journeys and other answers kept five minutes or
+  more are saved to the app's cache, so closing the app doesn't lose them; "home
+  by" and the ways back are kept half an hour. Opening a train again costs nothing.
+- **Pins explained**: under the pin buttons, what a pin and the favourite do; and
+  a list of pinned stations in Settings (favourite, unpin).
+
+What's new (en):
+
+> The board now shows only trains your Deutschlandticket covers, and no city S-Bahn in Berlin, Hamburg, Munich and other big cities. "Go back" works from the phone's timetable when there's no signal. Searches are kept, so looking again costs nothing. Pinned stations are explained, and listed in Settings.
+
+What's new (de):
+
+> Die Tafel zeigt jetzt nur Züge, die dein Deutschlandticket abdeckt, und keine S-Bahn in Berlin, Hamburg, München und anderen Großstädten. „Zurückfahren“ geht ohne Netz mit dem Fahrplan auf dem Handy. Suchen werden gespeichert, nochmal schauen kostet nichts. Angeheftete Bahnhöfe werden erklärt und in den Einstellungen aufgelistet.
+
 ## 0.1.19 (2026-12-07)
 
 Since 0.1.15:

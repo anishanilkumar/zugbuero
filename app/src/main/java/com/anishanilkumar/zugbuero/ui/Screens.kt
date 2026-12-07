@@ -368,6 +368,11 @@ private fun FindScreen(store: Store, nav: Nav<Place>) {
                     }
                 }
             }
+            // What a pin does, said where it's done.
+            when {
+                pin == 0 -> Help(stringResource(R.string.favourite_is))
+                pin > 0 -> Help(stringResource(R.string.pinned_is))
+            }
             reach?.let { j ->
                 Help(stringResource(R.string.reach_line, duration(j.minutes),
                     j.trains.joinToString(", ") { it.line ?: it.mode.lowercase() }.ifEmpty { stringResource(R.string.on_foot) },

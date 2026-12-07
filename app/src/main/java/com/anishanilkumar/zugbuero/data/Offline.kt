@@ -119,11 +119,62 @@ class Offline(val file: File) {
         val trains = rows.filter { it.mode == "REGIONAL_RAIL" }.take(count)
         val until = trains.lastOrNull()?.departs
         val chosen = trains + rows.filter { it.mode == "SUBURBAN" && (until == null || it.departs <= until) }
-        val out = chosen.mapNotNull { r -> departure(db, r, station) }.sortedBy { it.departure }
+        val out = chosen.filter { onBoard(it.mode, it.operator, it.line, station.lat, station.lon) }
+            .mapNotNull { r -> departure(db, r, station) }.sortedBy { it.departure }
         val loops = out.filter { d -> d.stops.map { it.name }.toSet().size < d.stops.size }
         val kept = out - loops.toSet()
         Board(station, kept.filter { it.minutes >= minMinutes }, kept.count { it.minutes < minMinutes }, until?.plus(60_000),
             System.currentTimeMillis(), offline = true)
+    }
+
+    /**
+     * The first direct train from near ([fromLat], [fromLon]) to near ([toLat], [toLon]) leaving
+     * at [after] or later (within four hours), as a one-train journey; null when the timetable
+     * has none. For the way back without signal, or with today's searches used up.
+     */
+    fun direct(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double, after: Long): Journey? = if (!present) null else read { db ->
+        val a = near(db, fromLat, fromLon)
+        val b = near(db, toLat, toLon)
+        if (a.isEmpty() || b.isEmpty() || a.keys.any { it in b }) return@read null
+        val day = Instant.ofEpochMilli(after).atZone(zone).toLocalDate()
+        var best: Journey? = null
+        for (d in listOf(day.minusDays(1), day)) {
+            val services = active(db, d)
+            if (services.isEmpty()) continue
+            val midnight = d.atStartOfDay(zone).toInstant().toEpochMilli()
+            val from = ((after - midnight) / 1000).toInt()
+            db.rawQuery(
+                """SELECT x.station, x.dep, y.station, y.arr, r.service, r.headsign, l.line, l.operator, l.mode, x.trip FROM times x
+                   JOIN times y ON y.trip = x.trip AND y.seq > x.seq JOIN trips r ON r.id = x.trip JOIN lines l ON l.id = r.line
+                   WHERE x.station IN (${a.keys.joinToString(",")}) AND y.station IN (${b.keys.joinToString(",")})
+                     AND x.dep >= ? AND x.dep < ? ORDER BY y.arr""",
+                arrayOf("$from", "${from + 4 * 3600}"),
+            ).use { c ->
+                while (c.moveToNext()) {
+                    if (c.getInt(4) !in services || !dTicket(c.getString(7), c.getString(6))) continue
+                    val dep = midnight + c.getInt(1) * 1000L
+                    val arr = midnight + c.getInt(3) * 1000L
+                    if (best != null && best!!.arrival <= arr) break
+                    val s1 = a.getValue(c.getInt(0)); val s2 = b.getValue(c.getInt(2))
+                    best = Journey(dep, arr, 0, listOf(Leg(c.getString(8), c.getString(6), c.getString(7), "offline:${c.getInt(9)}:$midnight",
+                        c.getString(5), dep, arr, listOf(Stop(s1.id, s1.name, s1.lat, s1.lon, null, dep), Stop(s2.id, s2.name, s2.lat, s2.lon, arr, null)))))
+                    break
+                }
+            }
+        }
+        best
+    }
+
+    /** The timetable's stations within half a km of a place, by their number. */
+    private fun near(db: SQLiteDatabase, lat: Double, lon: Double): Map<Int, Station> {
+        val box = 0.01
+        return db.rawQuery("SELECT num, id, name, lat, lon FROM stations WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?",
+            arrayOf("${lat - box}", "${lat + box}", "${lon - box}", "${lon + box}")).use { c ->
+            buildMap {
+                while (c.moveToNext()) if (km(lat, lon, c.getDouble(3), c.getDouble(4)) <= 0.5)
+                    put(c.getInt(0), Station(ONLINE_PREFIX + c.getString(1), c.getString(2), c.getDouble(3), c.getDouble(4)))
+            }
+        }
     }
 
     private data class Row(val trip: Int, val seq: Int, val departs: Long, val midnight: Long, val headsign: String,

@@ -32,7 +32,7 @@ import java.util.zip.GZIPInputStream
 class Store(private val context: Context, transitous: Transitous? = null) {
     private val dir = File(context.filesDir, "zug").apply { mkdirs() }
     private val prefs = context.getSharedPreferences("zug", Context.MODE_PRIVATE)
-    val transitous = transitous ?: Transitous(prefs = prefs)
+    val transitous = transitous ?: Transitous(prefs = prefs, dir = File(context.cacheDir, "transitous"))
     val search = Search(this.transitous)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val offline = Offline(File(context.noBackupFilesDir, "bb.sqlite"))

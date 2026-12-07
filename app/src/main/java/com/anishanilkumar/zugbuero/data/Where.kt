@@ -98,7 +98,7 @@ suspend fun Search.waysBack(trip: String, stops: List<LiveStop>, to: String): Li
     stops.map { s ->
         async {
             val arrive = s.arrival ?: s.scheduledArrival ?: return@async null
-            val js = runCatching { plan(s.id!!, to, arrive + CHANGE_MS, regionalOnly = false, maxTransfers = null) }
+            val js = runCatching { plan(s.id!!, to, arrive + CHANGE_MS, regionalOnly = false, maxTransfers = null, ttlSec = Search.LONG_TTL) }
                 .getOrElse { if (it is Transitous.Unavailable && it.kind == Transitous.Unavailable.Kind.Enough) throw it else return@async null }
                 .filter { j -> j.trains.isNotEmpty() && j.trains.first().trip != trip }
             if (js.isEmpty()) return@async null
@@ -106,4 +106,15 @@ suspend fun Search.waysBack(trip: String, stops: List<LiveStop>, to: String): Li
             Way(s, arrive, first, js.minBy { it.arrival })
         }
     }.awaitAll().filterNotNull()
+}
+
+/**
+ * Ways back from the phone's timetable (Berlin-Brandenburg): the first direct train from
+ * each of [stops] to near ([toLat], [toLon]). No live times, no changes; for when
+ * Transitous can't be asked (no signal, down, or today's searches used up).
+ */
+fun Offline.waysBack(stops: List<LiveStop>, toLat: Double, toLon: Double): List<Way> = stops.mapNotNull { s ->
+    val arrive = s.arrival ?: s.scheduledArrival ?: return@mapNotNull null
+    val j = runCatching { direct(s.lat, s.lon, toLat, toLon, arrive + CHANGE_MS) }.getOrNull() ?: return@mapNotNull null
+    Way(s, arrive, j, j)
 }

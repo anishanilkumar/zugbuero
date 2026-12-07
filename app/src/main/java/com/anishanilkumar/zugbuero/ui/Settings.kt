@@ -76,6 +76,7 @@ internal fun SettingsScreen(store: Store, nav: Nav<Place>) {
     val minMinutes by store.minMinutes.collectAsState()
     val lateBy by store.lateBy.collectAsState()
     val home by store.home.collectAsState()
+    val pins by store.pins.collectAsState()
     val useLocation by store.useLocation.collectAsState()
     val recordSignal by store.recordSignal.collectAsState()
     val tellFriday by store.tellFriday.collectAsState()
@@ -123,6 +124,19 @@ internal fun SettingsScreen(store: Store, nav: Nav<Place>) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Btn(stringResource(if (h == null) R.string.choose_home else R.string.change_home), { nav.go(Place.Home) }, kind = BtnKind.Primary)
                 if (h != null) Btn(stringResource(R.string.clear), { store.setHome(null) }, kind = BtnKind.Quiet)
+            }
+        }
+        Section(stringResource(R.string.pinned)) {
+            Help(stringResource(R.string.pinned_help))
+            if (pins.isEmpty()) Help(stringResource(R.string.pinned_none))
+            pins.forEachIndexed { i, s ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text((if (i == 0) "★ " else "• ") + shortName(s.name), style = if (i == 0) Type.bodyStrong else Type.body,
+                        color = p.ink, modifier = Modifier.weight(1f))
+                    if (i > 0) LinkBtn(stringResource(R.string.make_favourite), { store.favourite(s.id) })
+                    LinkBtn(stringResource(R.string.unpin), { store.unpin(s.id) }, color = p.inkDim)
+                }
             }
         }
         Section(stringResource(R.string.long_rides)) {

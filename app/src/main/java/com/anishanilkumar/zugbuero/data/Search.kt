@@ -16,7 +16,8 @@ import kotlin.math.roundToInt
  * server (github.com/anishanilkumar/re, re_server/search.py), on the phone:
  *
  * - stations: the three nearest stations that regional trains stop at, one each;
- * - departures: the RE, RB and S-Bahn leaving one, each with where it started
+ * - departures: the RE, RB and S-Bahn leaving one (those the Deutschlandticket covers,
+ *   and no big city's S-Bahn in the city: Ticket.kt), each with where it started
  *   ("starts here"), where it ends, how long that takes and its stops from here;
  * - oneChange: bigger places reached with one change and not directly;
  * - plan, reach, homeBy: journeys; live: one train as it runs now.
@@ -98,18 +99,22 @@ class Search(private val t: Transitous) {
         val here = trains.optJSONObject("place") ?: sBahn.optJSONObject("place") ?: JSONObject()
         val sRows = objects(sBahn.optJSONArray("stopTimes")).filter { until == null || (it.getJSONObject("place").str("departure") ?: "") <= until }
 
+        val station = Pt(here.optDouble("lat").takeIf { !it.isNaN() }, here.optDouble("lon").takeIf { !it.isNaN() })
+        rows.firstOrNull()?.getJSONObject("place")?.let { if (station.lat == null) { station.lat = it.getDouble("lat"); station.lon = it.getDouble("lon") } }
+
+        // Only what the Deutschlandticket covers, and no big city's S-Bahn in the city (Ticket.kt).
+        // Asked before each train's stops are, so what's dropped costs nothing more.
+        val wanted = (rows + sRows).filter { onBoard(it.str("mode"), it.str("agencyName"), line(it), station.lat, station.lon) }
+
         // Two feeds (Germany's and Berlin-Brandenburg's) can carry the same train. A cancelled
         // train stays, marked: else it's only missing, and you wonder why.
         val seen = LinkedHashMap<String, JSONObject>()
-        for (s in rows + sRows) {
+        for (s in wanted) {
             val key = listOf(s.getJSONObject("place").str("scheduledDeparture"), line(s), plain(s.getJSONObject("tripTo").getString("name"))).joinToString("|")
             val have = seen[key]
             if (have != null && !(s.optBoolean("realTime") && !have.optBoolean("realTime"))) continue
             seen[key] = s
         }
-        val station = Pt(here.optDouble("lat").takeIf { !it.isNaN() }, here.optDouble("lon").takeIf { !it.isNaN() })
-        rows.firstOrNull()?.getJSONObject("place")?.let { if (station.lat == null) { station.lat = it.getDouble("lat"); station.lon = it.getDouble("lon") } }
-
         val found = seen.values.map { s -> async { one(s, station) } }.awaitAll().filterNotNull()
         // Once more by where the train really ends: the two feeds can name the board's
         // destination differently for one train. Live times and Germany's feed win.
@@ -205,11 +210,15 @@ class Search(private val t: Transitous) {
      * trams too, never an ICE or IC). [arriveBy]: [at] is when to be there by, and the
      * latest journeys that make it come back.
      */
-    suspend fun plan(from: String, to: String, at: Long?, regionalOnly: Boolean = true, maxTransfers: Int? = 1, arriveBy: Boolean = false): List<Journey> {
+    suspend fun plan(from: String, to: String, at: Long?, regionalOnly: Boolean = true, maxTransfers: Int? = 1, arriveBy: Boolean = false,
+                     ttlSec: Int = 300): List<Journey> {
         val data = t.obj("/api/v6/plan", mapOf("fromPlace" to from, "toPlace" to to, "time" to at?.let { Instant.ofEpochMilli(it).toString() },
             "numItineraries" to 3, "transitModes" to if (regionalOnly) REGIONAL else LOCAL, "maxTransfers" to maxTransfers,
-            "arriveBy" to if (arriveBy) "true" else null), ttlSec = 300)
-        return objects(data.optJSONArray("itineraries")).map { it ->
+            "arriveBy" to if (arriveBy) "true" else null), ttlSec = ttlSec)
+        return objects(data.optJSONArray("itineraries")).filter { it ->
+            // A feed can file Flixtrain or a night train as regional: a journey on one isn't for the ticket.
+            objects(it.getJSONArray("legs")).all { l -> l.str("mode") == "WALK" || dTicket(l.str("agencyName"), line(l)) }
+        }.map { it ->
             Journey.parse(JSONObject().put("departure", it.getString("startTime")).put("arrival", it.getString("endTime"))
                 .put("transfers", it.optInt("transfers")).put("legs", JSONArray(objects(it.getJSONArray("legs")).map { leg(it) })))
         }
@@ -221,7 +230,7 @@ class Search(private val t: Transitous) {
 
     /** When you'd be home turning back at [from] at [at]: any train, bus or tram, to the stop nearest home. */
     suspend fun homeBy(from: String, home: Home, at: Long): Journey? =
-        plan(from, home.place, at, regionalOnly = false, maxTransfers = null).minByOrNull { it.arrival }
+        plan(from, home.place, at, regionalOnly = false, maxTransfers = null, ttlSec = LONG_TTL).minByOrNull { it.arrival }
 
     /** A train's route along the rails, as Transitous has it: an encoded polyline and its precision. */
     suspend fun legGeometry(trip: String): Pair<String, Int>? {
@@ -279,6 +288,11 @@ class Search(private val t: Transitous) {
         /** Everything the Deutschlandticket covers: local and regional transport, never long-distance trains or coaches. */
         const val LOCAL = "REGIONAL_FAST_RAIL,REGIONAL_RAIL,SUBURBAN,SUBWAY,TRAM,BUS,FERRY"
         val RADII_KM = listOf(3.0, 8.0, 20.0, 50.0)
+        /**
+         * How long a journey from a fixed time (home by, a way back) is kept: half an hour, on
+         * disk too. Opening a train again, or the app, doesn't spend another search on it.
+         */
+        const val LONG_TTL = 1800
         /** The grid a station search's box is centred on: 0.02° (about 2 km north-south). */
         const val SNAP_DEG = 0.02
         /** Half a grid cell's diagonal and some: how far the box's centre can be from you. */

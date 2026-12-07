@@ -60,6 +60,8 @@ import com.anishanilkumar.zugbuero.data.waysBack
 import com.anishanilkumar.zugbuero.data.whereNow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 
 /*
  * One train as it runs: its stops on a line that fills as it goes by, where it is
@@ -239,19 +241,34 @@ internal fun GoBack(store: Store, d: Departure, live: Live?) {
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<Throwable?>(null) }
     var byHome by remember { mutableStateOf(false) }
+    var fromTimetable by remember(d.trip) { mutableStateOf(false) }
     val start = d.stops.first()
     val to = home?.place ?: start.id
+    // Where the way back goes, as a place: for the phone's timetable, which knows stations by where they are.
+    val toLat = home?.stop?.lat ?: home?.lat ?: start.lat
+    val toLon = home?.stop?.lon ?: home?.lon ?: start.lon
+    val timetable = store.offline.present
     Section(stringResource(R.string.go_back)) {
-        if (!online || to == null) { Help(stringResource(R.string.needs_signal)); return@Section }
+        // Transitous when it can be asked; else (no signal, down, today's searches used up) the
+        // phone's timetable: direct trains only, without live times.
+        val canAsk = online && to != null && store.search.heavyLeft > 0
+        if (!canAsk && !timetable) { Help(stringResource(if (online) R.string.err_enough else R.string.needs_signal)); return@Section }
         val ahead = stopsAhead(d, stopsOf(d, live))
+        fun offline(batch: List<com.anishanilkumar.zugbuero.data.LiveStop>) =
+            store.offline.waysBack(batch, toLat, toLon).filter { it.first.trains.first().trip != d.trip }
         fun more() {
-            val batch = ahead.drop(asked).take(BACK_STOPS).take(store.search.heavyLeft.coerceAtLeast(0))
+            val batch = ahead.drop(asked).take(BACK_STOPS)
             if (batch.isEmpty()) return
             busy = true; problem = null
             scope.launch {
-                runCatching { store.search.waysBack(d.trip, batch, to) }
-                    .onSuccess { ways = (ways ?: emptyList()) + it; asked += batch.size }
-                    .onFailure { problem = it }
+                val n = if (canAsk) batch.size.coerceAtMost(store.search.heavyLeft) else 0
+                val asking = if (n > 0) runCatching { store.search.waysBack(d.trip, batch.take(n), to!!) } else null
+                val found = asking?.getOrNull()
+                if (found != null) { ways = (ways ?: emptyList()) + found; asked += n }
+                else if (timetable) {
+                    val got = withContext(Dispatchers.IO) { offline(batch) }
+                    ways = (ways ?: emptyList()) + got; asked += batch.size; fromTimetable = true
+                } else problem = asking?.exceptionOrNull()
                 busy = false
             }
         }
@@ -266,6 +283,7 @@ internal fun GoBack(store: Store, d: Departure, live: Live?) {
                 Chip(stringResource(R.string.by_wait), !byHome, { byHome = false })
                 Chip(stringResource(if (home != null) R.string.by_home else R.string.by_back), byHome, { byHome = true })
             }
+            if (fromTimetable) Help(stringResource(R.string.way_from_timetable), color = p.gold)
             if (list.isEmpty()) Help(stringResource(R.string.way_none))
             val sorted = if (byHome) list.sortedBy { it.soonest.arrival } else list.sortedBy { it.wait }
             Column {
@@ -288,7 +306,7 @@ internal fun GoBack(store: Store, d: Departure, live: Live?) {
                 }
             }
             if (busy) Help(stringResource(R.string.searching_back))
-            else if (asked < ahead.size && store.search.heavyLeft > 0) Btn(stringResource(R.string.further_stops), { more() }, Modifier.fillMaxWidth(), kind = BtnKind.Quiet)
+            else if (asked < ahead.size && (online && store.search.heavyLeft > 0 || timetable)) Btn(stringResource(R.string.further_stops), { more() }, Modifier.fillMaxWidth(), kind = BtnKind.Quiet)
         }
         problem?.let { Help(say(it), color = p.gold) }
     }

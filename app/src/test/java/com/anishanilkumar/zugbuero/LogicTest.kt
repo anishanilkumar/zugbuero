@@ -135,6 +135,31 @@ class LogicTest {
         assertNotNull(o.departures("de-DELFI_de:1:1", ms("2026-12-01", 9, 30)))
     }
 
+    @Test fun onlyTrainsTheTicketCoversAndNoCitySBahn() {
+        assertFalse(dTicket("European Sleeper", "DRF"))
+        assertFalse(dTicket("FlixTrain GmbH", "FLX 1243"))
+        assertFalse(dTicket("DB Fernverkehr AG", "IC 2432"))
+        assertFalse(dTicket(null, "NJ 40490"))
+        assertTrue(dTicket("Ostdeutsche Eisenbahn GmbH", "RE8"))
+        assertTrue(dTicket("DB Regio AG Nordost", "RE66"))     // to Szczecin: crosses, still the ticket's
+        // Berlin's S-Bahn by its operator, wherever you board; Köln's by where you are; Leipzig's runs like a regional train.
+        assertTrue(citySBahn("SUBURBAN", "S-Bahn Berlin GmbH", 52.75, 13.24))
+        assertTrue(citySBahn("SUBURBAN", "DB Regio AG NRW", 50.94, 6.96))
+        assertFalse(citySBahn("SUBURBAN", "DB Regio AG NRW", 51.96, 7.63))     // Münster
+        assertFalse(citySBahn("SUBURBAN", "DB Regio AG Südost", 51.34, 12.38))
+        assertFalse(citySBahn("REGIONAL_RAIL", "DB Regio AG NRW", 50.94, 6.96))
+    }
+
+    @Test fun offlineWayBackIsTheFirstDirectTrain() {
+        val o = Offline(timetable())
+        // From near B, after 10:00: the RE9 at 10:31 reaches C at 11:30.
+        val j = o.direct(52.6001, 13.6001, 53.00, 14.00, ms("2026-12-01", 10, 0))!!
+        assertEquals(ms("2026-12-01", 10, 31), j.departure); assertEquals(ms("2026-12-01", 11, 30), j.arrival)
+        assertEquals("RE9", j.trains.single().line)
+        assertNull(o.direct(52.60, 13.60, 53.00, 14.00, ms("2026-12-01", 10, 40)))    // the last one has gone; the late one is tonight, past four hours
+        assertNull(o.direct(53.00, 14.00, 52.60, 13.60, ms("2026-12-01", 9, 0)))      // nothing the other way
+    }
+
     @Test fun offlineAfterMidnightIsYesterdaysService() {
         val o = Offline(timetable())
         val b = o.departures("de-VBB_de:1:1", ms("2026-12-02", 0, 15))!!

@@ -1,1 +1,1 @@
-Settings has a new, optional link to Friday, the developer's own app. It shows only if Friday is installed, is off until you turn it on, and nothing leaves your phone. Everything else is as before.
+The board now shows only trains your Deutschlandticket covers, and no city S-Bahn in Berlin, Hamburg, Munich and other big cities. "Go back" works from the phone's timetable when there's no signal. Searches are kept, so looking again costs nothing. Pinned stations are explained, and listed in Settings.

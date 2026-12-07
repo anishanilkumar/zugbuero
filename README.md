@@ -2,7 +2,8 @@
 
 An Android app for working on long regional train rides with a
 Deutschlandticket: from a station near you, it lists the RE, RB and S-Bahn
-trains leaving, where each goes and how long it takes, and what matters for
+trains leaving (only what the ticket covers, and no big city's own S-Bahn
+inside the city), where each goes and how long it takes, and what matters for
 working on board.
 
 - **Starts here**: the train begins at your station, so it's empty when it opens.
@@ -23,6 +24,8 @@ working on board.
 - **Go back**: on a ride, when you ask, where you could get off to turn back: the
   next stops, each with the train back, the wait and when you'd be home (or back
   where you got on), by shortest wait or home soonest. One journey search per stop.
+  Without Transitous (no signal, down, or the day's searches used up), the phone's
+  timetable gives the first direct train back from each stop, without live times.
 - **One change**: bigger places one change away come second.
 - **The map**: where the trains from your station end, each one's stop nearest your
   home (in gold, within 20 km), and your rides coloured by signal: drawn along the
@@ -46,6 +49,13 @@ working on board.
   hour before it leaves, and again if it changes. "I'm home" (or the next ride) ends it.
 - **A widget**: your next train, live, as the train notification says it; else the
   next long rides from your favourite station.
+- **What the board shows** (`data/Ticket.kt`): no Flixtrain, night or cross-border
+  operator's train, though their feeds file them as regional; regional trains that
+  cross a border stay, with the passport. No S-Bahn of a big city boarded in it
+  (Berlin, Hamburg, München, Rhein-Main, Stuttgart by their S-Bahn company; Köln,
+  Düsseldorf, the Ruhr and Nürnberg by where you are); elsewhere the S-Bahn stays.
+- **Pinned stations**: first in the row of stations; the first is your favourite
+  (the board opens there within 30 km, and the widget shows it). Listed in Settings.
 - **Deutschlandticket only**: every journey searched beyond regional trains (home by,
   the way back, the last way home, day trips) is by local and regional transport
   alone, never an ICE, IC or coach.
@@ -94,7 +104,7 @@ Privacy policy: https://anishanilkumar.com/zugbuero/privacy/
 
 | | |
 |---|---|
-| Trains and journeys | Transitous (MOTIS), asked from the phone (`data/Search.kt`, `data/Transitous.kt`). Its [rules](https://transitous.org/api/): open source, a User-Agent with a contact, answers cached, the big searches (plan, one-to-all) rationed per phone per day, and its [sources](https://transitous.org/sources/) linked from every screen with results |
+| Trains and journeys | Transitous (MOTIS), asked from the phone (`data/Search.kt`, `data/Transitous.kt`). Its [rules](https://transitous.org/api/): open source, a User-Agent with a contact, answers cached (in memory, and on disk when kept five minutes or more, so reopening the app costs nothing), the big searches (plan, one-to-all) rationed per phone per day (40), and its [sources](https://transitous.org/sources/) linked from every screen with results |
 | Your train | `data/TrainWatch.kt`: the notices and the train notification, checked every 4 min in the background (2 min by the ride recorder); `data/Where.kt`: where a train is, and the ways back |
 | Network map | `tools/coverage.py` adds to the offline timetable the 100 m cells along the rail lines (VBB's shapes) where at most one network has 4G or 5G, from the Bundesnetzagentur's Mobilfunk-Monitoring (© Bundesnetzagentur, dl-de/by-2.0; grid © GeoBasis-DE / BKG); `data/Coverage.kt` reads it along a ride's route |
 | Offline timetable | `tools/offline.py` builds Berlin-Brandenburg's trains from [VBB's GTFS](https://www.vbb.de/vbbgtfs) into an SQLite file; `.github/workflows/timetable.yml` does it every Saturday and publishes it as the release `timetable` |

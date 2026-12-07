@@ -27,6 +27,11 @@
     <string name="make_favourite">Zum Favoriten</string>
     <string name="unpin">Lösen</string>
     <string name="pin">Anheften</string>
+    <string name="favourite_is">★ Dein Favorit: Die Tafel öffnet hier, wenn du höchstens 30 km entfernt bist (ohne Standort immer), und das Widget zeigt seine Züge.</string>
+    <string name="pinned_is">Angeheftet: immer in der Bahnhofsreihe, vor den nächsten. „Zum Favoriten“, damit die Tafel hier öffnet.</string>
+    <string name="pinned">Angeheftete Bahnhöfe</string>
+    <string name="pinned_help">Immer zuerst in der Bahnhofsreihe. Der erste (★) ist dein Favorit: Die Tafel öffnet dort, wenn du höchstens 30 km entfernt bist (ohne Standort immer), und das Widget zeigt seine Züge.</string>
+    <string name="pinned_none">Noch keiner. Hefte einen Bahnhof auf der Tafel an.</string>
     <string name="reach_line">%1$s von hier, mit %2$s: um %4$s in %3$s.</string>
     <string name="on_foot">zu Fuß</string>
     <string name="now">Jetzt</string>
@@ -306,6 +311,7 @@
     <string name="way_back_at">In %1$s um %2$s</string>
     <string name="way_none">Von diesen Halten kein Rückweg.</string>
     <string name="further_stops">Weitere Halte</string>
+    <string name="way_from_timetable">Transitous war nicht erreichbar (kein Netz, oder die Suchen für heute sind aufgebraucht), darum aus dem Fahrplan auf dem Handy: nur direkte Züge, Berlin-Brandenburg, ohne Echtzeit.</string>
     <string name="searching_back">Suche Rückwege…</string>
     <string name="past_stop">vorbei</string>
     <string name="your_train">Dein Zug</string>

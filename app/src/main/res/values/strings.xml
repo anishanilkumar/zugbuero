@@ -27,6 +27,11 @@
     <string name="make_favourite">Make favourite</string>
     <string name="unpin">Unpin</string>
     <string name="pin">Pin</string>
+    <string name="favourite_is">★ Your favourite: the board opens here when you\'re within 30 km (always, with location off), and the widget shows its trains.</string>
+    <string name="pinned_is">Pinned: always in the row of stations, before the nearest. \"Make favourite\" to open the board here.</string>
+    <string name="pinned">Pinned stations</string>
+    <string name="pinned_help">Always first in the row of stations. The first (★) is your favourite: the board opens there when you\'re within 30 km (always, with location off), and the widget shows its trains.</string>
+    <string name="pinned_none">None yet. Pin a station from the board.</string>
     <string name="reach_line">%1$s from here, by %2$s: at %3$s by %4$s.</string>
     <string name="on_foot">foot</string>
     <string name="now">Now</string>
@@ -306,6 +311,7 @@
     <string name="way_back_at">At %1$s at %2$s</string>
     <string name="way_none">No way back from these stops.</string>
     <string name="further_stops">Further stops</string>
+    <string name="way_from_timetable">Transitous couldn\'t be asked (no signal, or today\'s searches are used up), so these are from the phone\'s timetable: direct trains only, Berlin-Brandenburg, no live times.</string>
     <string name="searching_back">Looking for ways back…</string>
     <string name="past_stop">passed</string>
     <string name="your_train">Your train</string>

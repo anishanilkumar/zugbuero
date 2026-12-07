@@ -93,6 +93,38 @@ class AppTest {
         assertEquals("S Ostkreuz Bhf (Berlin)", b.station.name)
     }
 
+    @Test fun theBoardLeavesOutWhatTheTicketDoesntCoverAndTheCitySBahn() = runBlocking {
+        val sleeper = row("t-ES", "Praha", "European Sleeper", false).put("displayName", "DRF (453)")
+        val sBahn = row("t-S", "Wannsee", "S-Bahn Berlin GmbH", false).put("displayName", "S1").put("mode", "SUBURBAN")
+        val fake = Fake { path, q ->
+            when {
+                path.endsWith("/stoptimes") && q["mode"] == "REGIONAL_RAIL" -> JSONObject().put("place", here)
+                    .put("stopTimes", JSONArray().put(row("t-RE", "Cottbus", "DB Regio AG", false)).put(sleeper)).toString()
+                path.endsWith("/stoptimes") -> JSONObject().put("place", here).put("stopTimes", JSONArray().put(sBahn)).toString()
+                else -> trip.toString()
+            }
+        }
+        val b = Search(Transitous(fake)).departures("de-VBB_de:11000:900120003", null, 60)
+        assertEquals(listOf("t-RE"), b.departures.map { it.trip })
+        // Their stops weren't even asked for.
+        assertEquals(1, fake.asked.count { it.first.endsWith("/trip") })
+    }
+
+    @Test fun journeysKeptOnDiskOutliveTheApp() = runBlocking {
+        val dir = File(ApplicationProvider.getApplicationContext<ZugApp>().cacheDir, "transitous-test").apply { deleteRecursively() }
+        val fake = Fake { _, _ -> JSONObject().put("itineraries", JSONArray()).toString() }
+        val home = Home("Home", 52.5, 13.4, null)
+        Search(Transitous(fake, dir = dir)).homeBy("de-x", home, 1_795_000_000_000L)
+        // The app closed and opened again: a new Transitous, the same answer, nothing asked or spent.
+        val again = Transitous(fake, dir = dir)
+        Search(again).homeBy("de-x", home, 1_795_000_000_000L)
+        assertEquals(1, fake.asked.size)
+        assertEquals(Transitous.HEAVY_PER_DAY, again.heavyLeft)
+        // A board (kept a minute) isn't put on disk.
+        Search(Transitous(fake, dir = dir)).let { runCatching { it.departures("x", null, 60) } }
+        assertEquals(1, dir.listFiles()!!.size)
+    }
+
     @Test fun everyRequestSaysWhoAsksAndBigSearchesAreRationed() = runBlocking {
         assertTrue(Transitous.USER_AGENT.startsWith("Zugbuero/") && Transitous.USER_AGENT.contains("anishanilkumar.com"))
         val fake = Fake { _, _ -> JSONObject().put("itineraries", JSONArray()).toString() }
