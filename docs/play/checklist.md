@@ -58,6 +58,12 @@ Set up 2026-12-07. Builds go to Play from the Mac (or Claude Code), not the Cons
 - The store listing and screenshots are edited in the Console, not pushed
   from here (`publishListing` would overwrite them with whatever is in
   `src/main/play/listings`, which isn't kept).
+- Screenshots from `graphics/` to Play, without touching the text (done
+  2026-12-07): `./gradlew bootstrapListing` (brings the live listing down), put
+  `graphics/phone-N-*-en.png` in `app/src/main/play/listings/en-US/graphics/phone-screenshots/`
+  as `N.png`, `./gradlew publishListing`, then delete what bootstrap wrote
+  (`listings/`, `contact-*.txt`, `default-language.txt`, the extra release notes)
+  and `git checkout app/src/main/play/release-notes`.
 - Checked with `./gradlew bootstrapListing` (read-only): the listing and
   screenshots came down. Its in-app products step fails for lack of the
   payments permission, which this account doesn't need.
