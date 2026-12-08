@@ -19,11 +19,12 @@ Your steps:
 - [ ] Send the Transitous email (`transitous-email.md`) and wait for an answer
 - [ ] Check the name: Play search for "Zugbüro", and the DPMA register (https://register.dpma.de)
 - [x] Privacy policy and Impressum published on anishanilkumar.com/zugbuero/
-- [ ] Make the upload key (below) and keep it backed up
-- [ ] Create the app in Play Console (default language English, free)
-- [ ] App content: privacy policy, Data safety (`data-safety.md`), content rating (`content-rating.md`), target audience, foreground service (`foreground-service.md`, with the video)
-- [ ] Store listing (`listing.md`), graphics, screenshots
-- [ ] Closed testing: upload `app/build/outputs/bundle/release/app-release.aab` from `./gradlew bundleRelease`, add 12+ testers, keep it running 14 days
+- [x] Make the upload key (below) and keep it backed up
+- [x] Create the app in Play Console (default language English, free)
+- [x] App content: privacy policy, Data safety (`data-safety.md`), content rating (`content-rating.md`), target audience, foreground service (`foreground-service.md`, with the video)
+- [x] Store listing (`listing.md`), graphics, screenshots
+- [x] Closed testing: accepted by Play 2026-12-08
+- [ ] 12+ testers opted in, for 14 days in a row (production access from 14 days after the twelfth opts in); new builds to them with `./gradlew publishReleaseBundle --track alpha`
 - [ ] Apply for production access, then release
 
 The upload key (Play App Signing keeps the real signing key; this one only uploads):
